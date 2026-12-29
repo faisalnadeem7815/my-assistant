@@ -177,8 +177,14 @@ def decode_qr_from_image(pil_img):
     return data if data else ""
 
 def decode_qr_from_page(driver):
-    """Collect all QR codes on the page and separate Raast payment QR vs Bill Charges QR."""
+    """Collect all QR codes from img, canvas, and scrolled viewport crops."""
     found = []
+
+    def add_qr(q):
+        if q and q not in found:
+            found.append(q)
+
+    # 1. Scan all <img> elements
     for img_el in driver.find_elements(By.TAG_NAME, "img"):
         try:
             src = img_el.get_attribute("src") or ""
@@ -191,21 +197,31 @@ def decode_qr_from_page(driver):
                     pil_img = Image.open(BytesIO(r.content))
             if pil_img is None:
                 pil_img = Image.open(BytesIO(img_el.screenshot_as_png))
-            q = decode_qr_from_image(pil_img)
-            if q and q not in found:
-                found.append(q)
+            add_qr(decode_qr_from_image(pil_img))
         except Exception:
             pass
 
+    # 2. Scan all <canvas> elements (many portals render QR on canvas)
+    for c_el in driver.find_elements(By.TAG_NAME, "canvas"):
+        try:
+            data_url = driver.execute_script("return arguments[0].toDataURL('image/png');", c_el)
+            if data_url and "," in data_url:
+                pil_img = Image.open(BytesIO(base64.b64decode(data_url.split(",", 1)[1])))
+                add_qr(decode_qr_from_image(pil_img))
+        except Exception:
+            pass
+
+    # 3. Scroll page (top -> middle -> bottom) and scan screenshots if < 2 QRs found
     if len(found) < 2:
         try:
-            full_png = driver.get_screenshot_as_png()
-            full_img = Image.open(BytesIO(full_png))
-            w, h = full_img.size
-            for crop_box in [(0, 0, w, int(h * 0.65)), (0, int(h * 0.35), w, h)]:
-                q = decode_qr_from_image(full_img.crop(crop_box))
-                if q and q not in found:
-                    found.append(q)
+            total_h = driver.execute_script("return document.body.scrollHeight;") or 1500
+            for y in (0, int(total_h * 0.4), int(total_h * 0.75)):
+                driver.execute_script(f"window.scrollTo(0, {y});")
+                time.sleep(0.4)
+                full_img = Image.open(BytesIO(driver.get_screenshot_as_png()))
+                add_qr(decode_qr_from_image(full_img))
+                if len(found) >= 2:
+                    break
         except Exception:
             pass
 

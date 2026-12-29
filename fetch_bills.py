@@ -225,7 +225,7 @@ def fetch_fesco(driver, meter):
 def fetch_sngpl(driver, meter):
     ref = meter["ref"]
     main_window = driver.current_window_handle
-    for attempt in range(4):
+    for attempt in range(8):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
             driver.switch_to.window(main_window)
@@ -243,6 +243,9 @@ def fetch_sngpl(driver, meter):
             cap_inputs = []
             if captcha_imgs:
                 cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
+                if len(cap_text) != 6:
+                    log(f"[{meter['label']}] Skipping short OCR result '{cap_text}', retrying...")
+                    continue
                 log(f"[{meter['label']}] Offline CAPTCHA (exact case) -> {cap_text}")
                 cap_inputs = [
                     el for el in form.find_elements(By.CSS_SELECTOR, "input[type='text'], input:not([type])")

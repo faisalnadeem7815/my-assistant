@@ -43,6 +43,7 @@ def create_driver():
     opts.add_argument("--disable-dev-shm-usage")
     opts.add_argument("--window-size=1280,1024")
     opts.page_load_strategy = "eager"
+    opts.add_argument("--disable-popup-blocking")
     driver = webdriver.Chrome(options=opts)
     driver.set_page_load_timeout(20)
     driver.implicitly_wait(4)
@@ -178,13 +179,15 @@ def fetch_fesco(driver, meter):
 
 def fetch_sngpl(driver, meter):
     ref = meter["ref"]
+    main_window = driver.current_window_handle
     for attempt in range(2):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
+            driver.switch_to.window(main_window)
             driver.get("https://www.sngpl.com.pk/login.jsp?mdids=85")
             time.sleep(2)
 
-            acc_input = driver.find_element(By.CSS_SELECTOR, "input[name*='consumer'], input[id*='consumer'], input[type='text']")
+            acc_input = driver.find_element(By.CSS_SELECTOR, "input[placeholder*='Consumer'], input[name*='consumer'], input[id*='consumer']")
             acc_input.clear()
             acc_input.send_keys(ref)
 
@@ -197,19 +200,31 @@ def fetch_sngpl(driver, meter):
                     cap_inputs[0].clear()
                     cap_inputs[0].send_keys(cap_text)
 
-            submit = driver.find_element(By.CSS_SELECTOR, "input[type='submit'], button[type='submit']")
+            before_handles = set(driver.window_handles)
+            submit = driver.find_element(By.XPATH, "//button[contains(.,'SUBMIT')] | //input[@value='SUBMIT'] | //input[@type='submit']")
             submit.click()
-            time.sleep(4)
 
-            # Switch to new tab if bill opened in a new window
-            if len(driver.window_handles) > 1:
-                driver.switch_to.window(driver.window_handles[-1])
-                time.sleep(2)
+            # Wait up to 8 seconds for the SNGPL about:blank popup window
+            popup_handle = None
+            for _ in range(16):
+                time.sleep(0.5)
+                new_handles = set(driver.window_handles) - before_handles
+                if new_handles:
+                    popup_handle = new_handles.pop()
+                    break
 
-            body_text = driver.find_element(By.TAG_NAME, "body").text
+            if popup_handle:
+                driver.switch_to.window(popup_handle)
+                time.sleep(3)
+                body_text = driver.find_element(By.TAG_NAME, "body").text
+                driver.close()
+                driver.switch_to.window(main_window)
+            else:
+                body_text = driver.find_element(By.TAG_NAME, "body").text
+
             upper_text = body_text.upper()
-            keywords = ["BILLING MONTH", "DUE DATE", "PAYABLE", "GAS CHARGES", "CONSUMER NO", "AMOUNT DUE", "TOTAL BILL"]
-            if any(k in upper_text for k in keywords) and "INVALID" not in upper_text[:200]:
+            keywords = ["ACCOUNT ID", "PAYABLE WITHIN DUE DATE", "DUE DATE", "CURRENT CHARGES", "METER READING", "GAS CHARGES"]
+            if any(k in upper_text for k in keywords):
                 data = extract_bill_with_ai(body_text, "SNGPL", ref)
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
@@ -219,8 +234,11 @@ def fetch_sngpl(driver, meter):
                 log(f"[{meter['label']}] Snippet: {body_text[:250].replace(chr(10), ' ')}")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
+            try:
+                driver.switch_to.window(main_window)
+            except Exception:
+                pass
     return None
-
 def main():
     log("Starting Chrome driver...")
     driver = create_driver()

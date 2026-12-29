@@ -1,5 +1,3 @@
-import cv2
-import numpy as np
 import os
 import re
 import json
@@ -8,6 +6,8 @@ import base64
 import requests
 from io import BytesIO
 from datetime import datetime
+import cv2
+import numpy as np
 import firebase_admin
 from firebase_admin import credentials, firestore
 from selenium import webdriver
@@ -46,7 +46,7 @@ def create_driver():
     opts.add_argument("--window-size=1280,1024")
     opts.page_load_strategy = "eager"
     driver = webdriver.Chrome(options=opts)
-    driver.set_page_load_timeout(20)
+    driver.set_page_load_timeout(40)
     driver.implicitly_wait(4)
     return driver
 
@@ -94,7 +94,6 @@ def parse_fesco_bill(text, ref, qr_data=""):
     }
 
 def parse_sngpl_bill(text, ref):
-    # SNGPL popup text line contains: <ref> <Month YYYY> <withinDue> <DD-MM-YYYY> <afterDue>
     summary_m = re.search(
         rf"{re.escape(ref)}\s+([A-Za-z]{{3}}\s+\d{{4}})\s+([\d,]+)\s+(\d{{2}}-\d{{2}}-\d{{4}})\s+([\d,]+)",
         text
@@ -128,29 +127,22 @@ def parse_sngpl_bill(text, ref):
         },
         "rawSnippet": text[:1500],
     }
+
 def decode_qr_from_image(pil_img):
-    """Try both pyzbar (padded + threshold) and OpenCV QRCodeDetector."""
     gray = pil_img.convert("L")
     padded = ImageOps.expand(gray, border=30, fill=255)
-
-    # 1. Try pyzbar at 1x, 2x, 3x with sharp thresholding
     for scale in (1, 2, 3):
         img_s = padded if scale == 1 else padded.resize((padded.width * scale, padded.height * scale), Image.NEAREST)
         bw = img_s.point(lambda x: 0 if x < 140 else 255, "1").convert("L")
         res = qr_decode(bw)
         if res:
             return " | ".join([d.data.decode("utf-8", errors="ignore") for d in res])
-
-    # 2. Fallback: OpenCV QRCodeDetector
     cv_img = np.array(padded)
     detector = cv2.QRCodeDetector()
     data, _, _ = detector.detectAndDecode(cv_img)
-    if data:
-        return data
-    return ""
+    return data if data else ""
 
 def decode_qr_from_page(driver):
-    """Scan all <img> elements AND high-res page screenshot fallback."""
     for img_el in driver.find_elements(By.TAG_NAME, "img"):
         try:
             src = img_el.get_attribute("src") or ""
@@ -168,22 +160,20 @@ def decode_qr_from_page(driver):
                 return q
         except Exception:
             pass
-
-    # Fallback: scan top-half of full page screenshot (catches <canvas> / <svg> QR)
     try:
         full_png = driver.get_screenshot_as_png()
         full_img = Image.open(BytesIO(full_png))
         w, h = full_img.size
-        top_crop = full_img.crop((0, 0, w, int(h * 0.65)))
-        q = decode_qr_from_image(top_crop)
+        q = decode_qr_from_image(full_img.crop((0, 0, w, int(h * 0.65))))
         if q:
             return q
     except Exception:
         pass
     return ""
+
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
             driver.get("https://bill.pitc.com.pk/fescobill")
@@ -210,14 +200,13 @@ def fetch_fesco(driver, meter):
             if "REFERENCE NO" in body_text.upper() or "PAYABLE" in body_text.upper():
                 qr_data = decode_qr_from_page(driver)
                 log(f"[{meter['label']}] QR decoded: {qr_data[:120] if qr_data else 'NONE'}")
-
                 data = parse_fesco_bill(body_text, ref, qr_data)
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                log(f"[{meter['label']}] Retry needed. Snippet: {body_text[:150].replace(chr(10), ' ')}")
+                log(f"[{meter['label']}] Retry needed.")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
     return None
@@ -236,7 +225,6 @@ def fetch_sngpl(driver, meter):
             acc_input.clear()
             acc_input.send_keys(ref)
 
-            # Find CAPTCHA input ONLY inside the same <form> as acc_input
             form = acc_input.find_element(By.XPATH, "./ancestor::form[1]")
             captcha_imgs = form.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[src*='kaptcha']")
             cap_text = ""
@@ -244,23 +232,19 @@ def fetch_sngpl(driver, meter):
             if captcha_imgs:
                 cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
                 if len(cap_text) != 6:
-                    log(f"[{meter['label']}] Skipping short OCR result '{cap_text}', retrying...")
+                    log(f"[{meter['label']}] Skipping short OCR '{cap_text}', retrying...")
                     continue
-                log(f"[{meter['label']}] Offline CAPTCHA (exact case) -> {cap_text}")
+                log(f"[{meter['label']}] Offline CAPTCHA -> {cap_text}")
                 cap_inputs = [
                     el for el in form.find_elements(By.CSS_SELECTOR, "input[type='text'], input:not([type])")
                     if el != acc_input and el.is_displayed()
                 ]
-                if cap_inputs and cap_text:
+                if cap_inputs:
                     cap_inputs[0].clear()
                     cap_inputs[0].send_keys(cap_text)
 
             before_handles = set(driver.window_handles)
             submit = driver.find_element(By.XPATH, "//input[@type='submit' and translate(@value,'submit','SUBMIT')='SUBMIT'] | //button[translate(normalize-space(.),'submit','SUBMIT')='SUBMIT']")
-            # Debug check: confirm both inputs and exact submit button
-            log(f"[{meter['label']}] Inputs -> acc='{acc_input.get_attribute('value')}', cap_found={len(cap_inputs)}, cap_val='{cap_inputs[0].get_attribute('value') if cap_inputs else 'NONE'}'")
-            form_action = submit.get_attribute("formAction") or (submit.find_element(By.XPATH, "./ancestor::form[1]").get_attribute("action") if submit.find_elements(By.XPATH, "./ancestor::form[1]") else "NO_FORM")
-            log(f"[{meter['label']}] Submit -> tag={submit.tag_name}, val='{submit.get_attribute('value')}', form_action='{form_action}'")
             driver.execute_script("arguments[0].click();", submit)
 
             popup_handle = None
@@ -274,17 +258,15 @@ def fetch_sngpl(driver, meter):
             if popup_handle:
                 log(f"[{meter['label']}] Popup window detected!")
                 driver.switch_to.window(popup_handle)
-                time.sleep(3)
+                time.sleep(4)
                 body_text = driver.find_element(By.TAG_NAME, "body").text
                 driver.close()
                 driver.switch_to.window(main_window)
             else:
-                # Check if alert popup appeared (e.g. Invalid Captcha)
                 try:
                     alert = driver.switch_to.alert
-                    alert_text = alert.text
+                    log(f"[{meter['label']}] Alert: {alert.text}")
                     alert.accept()
-                    log(f"[{meter['label']}] Alert message: {alert_text}")
                 except Exception:
                     pass
                 body_text = driver.find_element(By.TAG_NAME, "body").text
@@ -298,11 +280,14 @@ def fetch_sngpl(driver, meter):
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                # Print last part of page text (form/error area) instead of top navbar
-                log(f"[{meter['label']}] Retry needed. Form area: {body_text[600:950].replace(chr(10), ' ')}")
+                log(f"[{meter['label']}] Retry needed.")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
             try:
+                for h in list(driver.window_handles):
+                    if h != main_window:
+                        driver.switch_to.window(h)
+                        driver.close()
                 driver.switch_to.window(main_window)
             except Exception:
                 pass

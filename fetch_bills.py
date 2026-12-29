@@ -1,3 +1,5 @@
+import cv2
+import numpy as np
 import os
 import re
 import json
@@ -113,31 +115,59 @@ def parse_sngpl_bill(text, ref):
         },
         "rawSnippet": text[:1500],
     }
-def decode_qr_from_element(img_el):
-    try:
-        src = img_el.get_attribute("src") or ""
-        pil_img = None
-        if src.startswith("data:image"):
-            pil_img = Image.open(BytesIO(base64.b64decode(src.split(",", 1)[1])))
-        elif src.startswith("http"):
-            r = requests.get(src, timeout=8)
-            if r.status_code == 200:
-                pil_img = Image.open(BytesIO(r.content))
-        if pil_img is None:
-            pil_img = Image.open(BytesIO(img_el.screenshot_as_png))
+def decode_qr_from_image(pil_img):
+    """Try both pyzbar (padded + threshold) and OpenCV QRCodeDetector."""
+    gray = pil_img.convert("L")
+    padded = ImageOps.expand(gray, border=30, fill=255)
 
-        gray = pil_img.convert("L")
-        padded = ImageOps.expand(gray, border=24, fill=255)
-        decoded = qr_decode(padded)
-        if not decoded:
-            scaled = padded.resize((padded.width * 2, padded.height * 2), Image.NEAREST)
-            decoded = qr_decode(scaled)
-        if decoded:
-            return " | ".join([d.data.decode("utf-8", errors="ignore") for d in decoded])
+    # 1. Try pyzbar at 1x, 2x, 3x with sharp thresholding
+    for scale in (1, 2, 3):
+        img_s = padded if scale == 1 else padded.resize((padded.width * scale, padded.height * scale), Image.NEAREST)
+        bw = img_s.point(lambda x: 0 if x < 140 else 255, "1").convert("L")
+        res = qr_decode(bw)
+        if res:
+            return " | ".join([d.data.decode("utf-8", errors="ignore") for d in res])
+
+    # 2. Fallback: OpenCV QRCodeDetector
+    cv_img = np.array(padded)
+    detector = cv2.QRCodeDetector()
+    data, _, _ = detector.detectAndDecode(cv_img)
+    if data:
+        return data
+    return ""
+
+def decode_qr_from_page(driver):
+    """Scan all <img> elements AND high-res page screenshot fallback."""
+    for img_el in driver.find_elements(By.TAG_NAME, "img"):
+        try:
+            src = img_el.get_attribute("src") or ""
+            pil_img = None
+            if src.startswith("data:image"):
+                pil_img = Image.open(BytesIO(base64.b64decode(src.split(",", 1)[1])))
+            elif src.startswith("http"):
+                r = requests.get(src, timeout=8)
+                if r.status_code == 200:
+                    pil_img = Image.open(BytesIO(r.content))
+            if pil_img is None:
+                pil_img = Image.open(BytesIO(img_el.screenshot_as_png))
+            q = decode_qr_from_image(pil_img)
+            if q:
+                return q
+        except Exception:
+            pass
+
+    # Fallback: scan top-half of full page screenshot (catches <canvas> / <svg> QR)
+    try:
+        full_png = driver.get_screenshot_as_png()
+        full_img = Image.open(BytesIO(full_png))
+        w, h = full_img.size
+        top_crop = full_img.crop((0, 0, w, int(h * 0.65)))
+        q = decode_qr_from_image(top_crop)
+        if q:
+            return q
     except Exception:
         pass
     return ""
-
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
     for attempt in range(3):
@@ -165,12 +195,7 @@ def fetch_fesco(driver, meter):
 
             body_text = driver.find_element(By.TAG_NAME, "body").text
             if "REFERENCE NO" in body_text.upper() or "PAYABLE" in body_text.upper():
-                qr_parts = []
-                for img_el in driver.find_elements(By.TAG_NAME, "img"):
-                    q = decode_qr_from_element(img_el)
-                    if q:
-                        qr_parts.append(q)
-                qr_data = " | ".join(qr_parts)
+                qr_data = decode_qr_from_page(driver)
                 log(f"[{meter['label']}] QR decoded: {qr_data[:120] if qr_data else 'NONE'}")
 
                 data = parse_fesco_bill(body_text, ref, qr_data)

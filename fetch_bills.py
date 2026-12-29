@@ -187,7 +187,7 @@ def fetch_fesco(driver, meter):
 def fetch_sngpl(driver, meter):
     ref = meter["ref"]
     main_window = driver.current_window_handle
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
             driver.switch_to.window(main_window)
@@ -201,18 +201,19 @@ def fetch_sngpl(driver, meter):
             captcha_imgs = driver.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[src*='kaptcha']")
             if captcha_imgs:
                 cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
-                log(f"[{meter['label']}] Offline CAPTCHA -> {cap_text}")
+                log(f"[{meter['label']}] Offline CAPTCHA (exact case) -> {cap_text}")
                 cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code']")
                 if cap_inputs and cap_text:
                     cap_inputs[0].clear()
-                    cap_inputs[0].send_keys(cap_text.upper())
+                    # Original case preserve kiya hai (case-sensitive CAPTCHA)
+                    cap_inputs[0].send_keys(cap_text)
 
             before_handles = set(driver.window_handles)
             submit = driver.find_element(By.XPATH, "//button[contains(.,'SUBMIT')] | //input[@value='SUBMIT'] | //input[@type='submit']")
             submit.click()
 
             popup_handle = None
-            for _ in range(16):
+            for _ in range(20):
                 time.sleep(0.5)
                 new_handles = set(driver.window_handles) - before_handles
                 if new_handles:
@@ -220,12 +221,21 @@ def fetch_sngpl(driver, meter):
                     break
 
             if popup_handle:
+                log(f"[{meter['label']}] Popup window detected!")
                 driver.switch_to.window(popup_handle)
                 time.sleep(3)
                 body_text = driver.find_element(By.TAG_NAME, "body").text
                 driver.close()
                 driver.switch_to.window(main_window)
             else:
+                # Check if alert popup appeared (e.g. Invalid Captcha)
+                try:
+                    alert = driver.switch_to.alert
+                    alert_text = alert.text
+                    alert.accept()
+                    log(f"[{meter['label']}] Alert message: {alert_text}")
+                except Exception:
+                    pass
                 body_text = driver.find_element(By.TAG_NAME, "body").text
 
             upper_text = body_text.upper()
@@ -237,7 +247,8 @@ def fetch_sngpl(driver, meter):
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                log(f"[{meter['label']}] Retry needed. Snippet: {body_text[:150].replace(chr(10), ' ')}")
+                # Print last part of page text (form/error area) instead of top navbar
+                log(f"[{meter['label']}] Retry needed. Form area: {body_text[600:950].replace(chr(10), ' ')}")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
             try:

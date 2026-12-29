@@ -235,7 +235,7 @@ def fetch_sngpl(driver, meter):
 
             before_handles = set(driver.window_handles)
             submit = driver.find_element(By.XPATH, "//button[contains(.,'SUBMIT')] | //input[@value='SUBMIT'] | //input[@type='submit']")
-            submit.click()
+            driver.execute_script("arguments[0].click();", submit)
 
             popup_handle = None
             for _ in range(20):

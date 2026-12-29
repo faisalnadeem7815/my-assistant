@@ -215,7 +215,7 @@ def fetch_fesco(driver, meter):
 def fetch_sngpl(driver, meter):
     ref = meter["ref"]
     main_window = driver.current_window_handle
-    for attempt in range(8):
+    for attempt in range(4):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
             driver.switch_to.window(main_window)
@@ -244,42 +244,44 @@ def fetch_sngpl(driver, meter):
                     cap_inputs[0].clear()
                     cap_inputs[0].send_keys(cap_text)
 
-            before_handles = set(driver.window_handles)
+            # Intercept popup URL so Chrome never opens a hanging popup window
+            driver.execute_script("""
+                window._captured_popup_url = null;
+                window.open = function(url) {
+                    window._captured_popup_url = url;
+                    return { focus: function(){}, close: function(){} };
+                };
+            """)
+
             submit = driver.find_element(By.XPATH, "//input[@type='submit' and translate(@value,'submit','SUBMIT')='SUBMIT'] | //button[translate(normalize-space(.),'submit','SUBMIT')='SUBMIT']")
             driver.execute_script("arguments[0].click();", submit)
 
-            popup_handle = None
-            for _ in range(20):
+            popup_url = None
+            for _ in range(16):
                 time.sleep(0.5)
-                new_handles = set(driver.window_handles) - before_handles
-                if new_handles:
-                    popup_handle = new_handles.pop()
+                popup_url = driver.execute_script("return window._captured_popup_url;")
+                if popup_url:
                     break
-
-            if popup_handle:
-                log(f"[{meter['label']}] Popup window detected!")
-                driver.switch_to.window(popup_handle)
-                time.sleep(2)
-                body_text = ""
-                try:
-                    # Direct HTML read avoids JS renderer hang
-                    html = driver.page_source
-                    body_text = re.sub(r"<[^>]+>", " ", html)
-                    body_text = re.sub(r"\s+", " ", body_text).strip()
-                except Exception as pe:
-                    log(f"[{meter['label']}] Popup read error: {pe}")
-                try:
-                    driver.close()
-                except Exception:
-                    pass
-                driver.switch_to.window(main_window)
-            else:
                 try:
                     alert = driver.switch_to.alert
                     log(f"[{meter['label']}] Alert: {alert.text}")
                     alert.accept()
+                    break
                 except Exception:
                     pass
+
+            body_text = ""
+            if popup_url:
+                log(f"[{meter['label']}] Popup URL captured -> {popup_url[:80]}")
+                # Fetch popup HTML directly via requests (cookies synced from Selenium)
+                sess = requests.Session()
+                for c in driver.get_cookies():
+                    sess.cookies.set(c["name"], c["value"])
+                full_url = popup_url if popup_url.startswith("http") else f"https://www.sngpl.com.pk/{popup_url.lstrip('/')}"
+                r = sess.get(full_url, timeout=15)
+                body_text = re.sub(r"<[^>]+>", " ", r.text)
+                body_text = re.sub(r"\s+", " ", body_text).strip()
+            else:
                 body_text = driver.find_element(By.TAG_NAME, "body").text
 
             upper_text = body_text.upper()
@@ -294,16 +296,7 @@ def fetch_sngpl(driver, meter):
                 log(f"[{meter['label']}] Retry needed.")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
-            try:
-                for h in list(driver.window_handles):
-                    if h != main_window:
-                        driver.switch_to.window(h)
-                        driver.close()
-                driver.switch_to.window(main_window)
-            except Exception:
-                pass
     return None
-
 def main():
     log("Starting Chrome driver...")
     driver = create_driver()

@@ -240,7 +240,7 @@ def fetch_sngpl(driver, meter):
                     cap_inputs[0].send_keys(cap_text)
 
             before_handles = set(driver.window_handles)
-            submit = form.find_element(By.XPATH, ".//input[@type='submit' or @value='SUBMIT'] | .//button[contains(.,'SUBMIT')]")
+            submit = driver.find_element(By.XPATH, "//input[@type='submit' or @value='SUBMIT'] | //button[contains(.,'SUBMIT')]")
             # Debug check: confirm both inputs actually received values
             log(f"[{meter['label']}] Inputs -> acc='{acc_input.get_attribute('value')}', cap_found={len(cap_inputs)}, cap_val='{cap_inputs[0].get_attribute('value') if cap_inputs else 'NONE'}'")
             log(f"[{meter['label']}] Submit -> tag={submit.tag_name}, onclick={submit.get_attribute('onclick')}")

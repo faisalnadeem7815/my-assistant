@@ -244,45 +244,24 @@ def fetch_sngpl(driver, meter):
                     cap_inputs[0].clear()
                     cap_inputs[0].send_keys(cap_text)
 
-            # Intercept popup URL so Chrome never opens a hanging popup window
-            driver.execute_script("""
-                window._captured_popup_url = null;
-                window.open = function(url) {
-                    window._captured_popup_url = url;
-                    return { focus: function(){}, close: function(){} };
-                };
-            """)
-
             submit = driver.find_element(By.XPATH, "//input[@type='submit' and translate(@value,'submit','SUBMIT')='SUBMIT'] | //button[translate(normalize-space(.),'submit','SUBMIT')='SUBMIT']")
+            # Force form to open in the SAME tab instead of a hanging popup window
+            driver.execute_script("""
+                var btn = arguments[0];
+                var frm = btn.form || btn.closest('form');
+                if (frm) { frm.target = '_self'; }
+                window.open = function(url) { window.location.href = url; return window; };
+            """, submit)
             driver.execute_script("arguments[0].click();", submit)
 
-            popup_url = None
-            for _ in range(16):
-                time.sleep(0.5)
-                popup_url = driver.execute_script("return window._captured_popup_url;")
-                if popup_url:
-                    break
-                try:
-                    alert = driver.switch_to.alert
-                    log(f"[{meter['label']}] Alert: {alert.text}")
-                    alert.accept()
-                    break
-                except Exception:
-                    pass
-
-            body_text = ""
-            if popup_url:
-                log(f"[{meter['label']}] Popup URL captured -> {popup_url[:80]}")
-                # Fetch popup HTML directly via requests (cookies synced from Selenium)
-                sess = requests.Session()
-                for c in driver.get_cookies():
-                    sess.cookies.set(c["name"], c["value"])
-                full_url = popup_url if popup_url.startswith("http") else f"https://www.sngpl.com.pk/{popup_url.lstrip('/')}"
-                r = sess.get(full_url, timeout=15)
-                body_text = re.sub(r"<[^>]+>", " ", r.text)
-                body_text = re.sub(r"\s+", " ", body_text).strip()
-            else:
-                body_text = driver.find_element(By.TAG_NAME, "body").text
+            time.sleep(4)
+            try:
+                alert = driver.switch_to.alert
+                log(f"[{meter['label']}] Alert: {alert.text}")
+                alert.accept()
+            except Exception:
+                pass
+            body_text = driver.find_element(By.TAG_NAME, "body").text
 
             upper_text = body_text.upper()
             keywords = ["ACCOUNT ID", "PAYABLE WITHIN DUE DATE", "DUE DATE", "CURRENT CHARGES", "METER READING", "GAS CHARGES"]

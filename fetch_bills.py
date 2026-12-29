@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import time
 import base64
@@ -12,17 +13,15 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.options import Options
 from PIL import Image, ImageOps
 from pyzbar.pyzbar import decode as qr_decode
-import google.generativeai as genai
+import ddddocr
 
 def log(msg):
     print(f"[{datetime.utcnow().strftime('%H:%M:%S')}] {msg}", flush=True)
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 FIREBASE_SA_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT")
 
-log("Initializing Gemini (gemini-3.8-flash) & Firebase...")
-genai.configure(api_key=GEMINI_API_KEY)
-vision_model = genai.GenerativeModel("gemini-3.8-flash")
+log("Initializing offline OCR (ddddocr) & Firebase...")
+ocr = ddddocr.DdddOcr(show_ad=False)
 
 cred_dict = json.loads(FIREBASE_SA_JSON)
 if not firebase_admin._apps:
@@ -41,60 +40,81 @@ def create_driver():
     opts.add_argument("--headless=new")
     opts.add_argument("--no-sandbox")
     opts.add_argument("--disable-dev-shm-usage")
+    opts.add_argument("--disable-popup-blocking")
     opts.add_argument("--window-size=1280,1024")
     opts.page_load_strategy = "eager"
-    opts.add_argument("--disable-popup-blocking")
     driver = webdriver.Chrome(options=opts)
     driver.set_page_load_timeout(20)
     driver.implicitly_wait(4)
     return driver
 
-def solve_captcha_with_ai(img_bytes):
+def solve_captcha_offline(img_bytes):
     try:
-        img = Image.open(BytesIO(img_bytes))
-        prompt = "Read the exact alphanumeric characters shown in this CAPTCHA image. Reply with ONLY the characters, no spaces, no punctuation."
-        resp = vision_model.generate_content([prompt, img], request_options={"timeout": 45})
-        return resp.text.strip().replace(" ", "")
+        res = ocr.classification(img_bytes)
+        return re.sub(r"[^A-Za-z0-9]", "", res or "")
     except Exception as e:
-        log(f"CAPTCHA AI error: {e}")
+        log(f"Offline OCR error: {e}")
         return ""
 
-def extract_bill_with_ai(bill_text, provider, ref, qr_text=""):
-    prompt = f"""
-Extract the utility bill details into a valid JSON object ONLY (no markdown, no explanation).
-Provider: {provider}
-Reference/Account No: {ref}
-QR Decoded Data (if any): {qr_text}
+def find_first(patterns, text, default=""):
+    for p in patterns:
+        m = re.search(p, text, re.IGNORECASE | re.MULTILINE)
+        if m:
+            return m.group(1).strip()
+    return default
 
-Bill Page Text:
-{bill_text[:8000]}
+def to_int(val):
+    digits = re.sub(r"[^\d]", "", str(val or ""))
+    return int(digits) if digits else 0
 
-Return JSON with keys:
-{{
-  "provider": "{provider}",
-  "ref": "{ref}",
-  "consumerName": "",
-  "billingMonth": "",
-  "issueDate": "",
-  "dueDate": "",
-  "units": "",
-  "payableWithinDueDate": 0,
-  "payableAfterDueDate": 0,
-  "status": "unpaid",
-  "details": {{}}
-}}
-Include all available charge heads, readings, taxes, subsidies, FFCA, and QR breakdown inside "details".
-"""
-    resp = vision_model.generate_content(prompt, request_options={"timeout": 45})
-    raw = resp.text.strip()
-    if raw.startswith("```"):
-        raw = raw.split("```")[1]
-        if raw.startswith("json"):
-            raw = raw[4:]
-    return json.loads(raw.strip())
+def parse_fesco_bill(text, ref, qr_data=""):
+    return {
+        "provider": "FESCO",
+        "ref": ref,
+        "consumerName": find_first([r"NAME\s*&\s*ADDRESS\s*\n([^\n]+)", r"Arshad[^\n]+"]),
+        "billingMonth": find_first([r"([A-Z]{3}\s+\d{2})\s+DUE DATE", r"BILL MONTH\s+([A-Z]{3}\s+\d{2})", r"\b([A-Z]{3}\s*2\d)\b"]),
+        "issueDate": find_first([r"ISSUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})"]),
+        "dueDate": find_first([r"DUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})", r"(\d{1,2}\s+[A-Z]{3}\s+\d{2})\s+PAYABLE"]),
+        "units": find_first([r"UNITS[^\d]{0,15}(\d{1,5})\b", r"\b\d{5}\s+\d{5}\s+(\d{1,4})\b"]),
+        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"])),
+        "payableAfterDueDate": to_int(find_first([r"Till\s+\d{2}-[A-Z]{3}-\d{2}\s*([\d,]+)", r"PAYABLE\s+AFTER DUE\s+DATE[^\d]*([\d,]+)"])),
+        "status": "unpaid",
+        "qrRaw": qr_data,
+        "details": {
+            "totalElectricityCharges": to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)"])),
+            "subsidies": to_int(find_first([r"Subsidies[^\d]*([\d,]+)"])),
+            "netElectricityCharges": to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)"])),
+            "taxes": to_int(find_first([r"Taxes[^\d]*([\d,]+)"])),
+            "currentBill": to_int(find_first([r"Current Bill[^\d]*([\d,]+)"])),
+            "ffca": to_int(find_first([r"Total FFCA[^\d]*([\d,]+)"])),
+        },
+        "rawSnippet": text[:1500],
+    }
+
+def parse_sngpl_bill(text, ref):
+    return {
+        "provider": "SNGPL",
+        "ref": ref,
+        "consumerName": find_first([r"Name:\s*([^\n]+)", r"Account ID\s+\d+"]),
+        "billingMonth": find_first([r"\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})\b"]),
+        "issueDate": find_first([r"Issue Date:\s*([\d-]+)"]),
+        "dueDate": find_first([r"Due Date[^\d]*(\d{2}-\d{2}-\d{4})"]),
+        "units": find_first([r"Gas Consumed HM3[^\d]*([\d.]+)", r"HM3[^\d]*([\d.]+)"]),
+        "payableWithinDueDate": to_int(find_first([r"Payable within Due Date[^\d]*([\d,]+)", r"Total Amount Due[^\d]*([\d,]+)"])),
+        "payableAfterDueDate": to_int(find_first([r"Payable After Due Date[^\d]*([\d,]+)"])),
+        "status": "unpaid",
+        "details": {
+            "gasCharges": find_first([r"Gas Charges[^\d]*([\d.,]+)"]),
+            "meterRent": find_first([r"Meter Rent[^\d]*([\d.,]+)"]),
+            "fixedCharges": find_first([r"Fixed Charges[^\d]*([\d.,]+)"]),
+            "gst": find_first([r"GST[^\d]*([\d.,]+)"]),
+            "currentBill": find_first([r"Current Bill[^\d]*([\d.,]+)"]),
+            "arrears": find_first([r"Arrears[^\d]*([\d.,]+)"]),
+        },
+        "rawSnippet": text[:1500],
+    }
 
 def decode_qr_from_element(img_el):
-    """High-density FESCO QR decode with white quiet-zone padding & upscale."""
     try:
         src = img_el.get_attribute("src") or ""
         pil_img = None
@@ -118,9 +138,10 @@ def decode_qr_from_element(img_el):
     except Exception:
         pass
     return ""
+
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
             driver.get("https://bill.pitc.com.pk/fescobill")
@@ -132,8 +153,8 @@ def fetch_fesco(driver, meter):
 
             captcha_imgs = driver.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[alt*='captcha']")
             if captcha_imgs:
-                cap_text = solve_captcha_with_ai(captcha_imgs[0].screenshot_as_png)
-                log(f"[{meter['label']}] CAPTCHA solved -> {cap_text}")
+                cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
+                log(f"[{meter['label']}] Offline CAPTCHA -> {cap_text}")
                 cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha']")
                 if cap_inputs and cap_text:
                     cap_inputs[0].clear()
@@ -153,26 +174,13 @@ def fetch_fesco(driver, meter):
                 qr_data = " | ".join(qr_parts)
                 log(f"[{meter['label']}] QR decoded: {qr_data[:120] if qr_data else 'NONE'}")
 
-                if "http" in qr_data:
-                    for part in qr_data.split("|"):
-                        url = part.strip()
-                        if url.startswith("http"):
-                            try:
-                                log(f"[{meter['label']}] Opening QR link...")
-                                driver.get(url)
-                                time.sleep(3)
-                                body_text += "\n\n--- QR PAGE ---\n" + driver.find_element(By.TAG_NAME, "body").text
-                            except Exception as qe:
-                                log(f"[{meter['label']}] QR link error: {qe}")
-
-                data = extract_bill_with_ai(body_text, "FESCO", ref, qr_data)
+                data = parse_fesco_bill(body_text, ref, qr_data)
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
-                data["qrRaw"] = qr_data
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                log(f"[{meter['label']}] Snippet: {body_text[:200].replace(chr(10), ' ')}")
+                log(f"[{meter['label']}] Retry needed. Snippet: {body_text[:150].replace(chr(10), ' ')}")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
     return None
@@ -180,7 +188,7 @@ def fetch_fesco(driver, meter):
 def fetch_sngpl(driver, meter):
     ref = meter["ref"]
     main_window = driver.current_window_handle
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             log(f"[{meter['label']}] Attempt {attempt+1}: opening portal...")
             driver.switch_to.window(main_window)
@@ -193,8 +201,8 @@ def fetch_sngpl(driver, meter):
 
             captcha_imgs = driver.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[src*='kaptcha']")
             if captcha_imgs:
-                cap_text = solve_captcha_with_ai(captcha_imgs[0].screenshot_as_png)
-                log(f"[{meter['label']}] CAPTCHA solved -> {cap_text}")
+                cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
+                log(f"[{meter['label']}] Offline CAPTCHA -> {cap_text}")
                 cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code']")
                 if cap_inputs and cap_text:
                     cap_inputs[0].clear()
@@ -204,7 +212,6 @@ def fetch_sngpl(driver, meter):
             submit = driver.find_element(By.XPATH, "//button[contains(.,'SUBMIT')] | //input[@value='SUBMIT'] | //input[@type='submit']")
             submit.click()
 
-            # Wait up to 8 seconds for the SNGPL about:blank popup window
             popup_handle = None
             for _ in range(16):
                 time.sleep(0.5)
@@ -225,13 +232,13 @@ def fetch_sngpl(driver, meter):
             upper_text = body_text.upper()
             keywords = ["ACCOUNT ID", "PAYABLE WITHIN DUE DATE", "DUE DATE", "CURRENT CHARGES", "METER READING", "GAS CHARGES"]
             if any(k in upper_text for k in keywords):
-                data = extract_bill_with_ai(body_text, "SNGPL", ref)
+                data = parse_sngpl_bill(body_text, ref)
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                log(f"[{meter['label']}] Snippet: {body_text[:250].replace(chr(10), ' ')}")
+                log(f"[{meter['label']}] Retry needed. Snippet: {body_text[:150].replace(chr(10), ' ')}")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
             try:
@@ -239,6 +246,7 @@ def fetch_sngpl(driver, meter):
             except Exception:
                 pass
     return None
+
 def main():
     log("Starting Chrome driver...")
     driver = create_driver()

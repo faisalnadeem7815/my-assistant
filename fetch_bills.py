@@ -10,7 +10,7 @@ from firebase_admin import credentials, firestore
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.options import Options
-from PIL import Image
+from PIL import Image, ImageOps
 from pyzbar.pyzbar import decode as qr_decode
 import google.generativeai as genai
 
@@ -52,7 +52,7 @@ def solve_captcha_with_ai(img_bytes):
     try:
         img = Image.open(BytesIO(img_bytes))
         prompt = "Read the exact alphanumeric characters shown in this CAPTCHA image. Reply with ONLY the characters, no spaces, no punctuation."
-        resp = vision_model.generate_content([prompt, img])
+        resp = vision_model.generate_content([prompt, img], request_options={"timeout": 45})
         return resp.text.strip().replace(" ", "")
     except Exception as e:
         log(f"CAPTCHA AI error: {e}")
@@ -84,7 +84,7 @@ Return JSON with keys:
 }}
 Include all available charge heads, readings, taxes, subsidies, FFCA, and QR breakdown inside "details".
 """
-    resp = vision_model.generate_content(prompt)
+    resp = vision_model.generate_content(prompt, request_options={"timeout": 45})
     raw = resp.text.strip()
     if raw.startswith("```"):
         raw = raw.split("```")[1]
@@ -93,7 +93,7 @@ Include all available charge heads, readings, taxes, subsidies, FFCA, and QR bre
     return json.loads(raw.strip())
 
 def decode_qr_from_element(img_el):
-    """Direct base64/URL full-res QR decode (fast & accurate)."""
+    """High-density FESCO QR decode with white quiet-zone padding & upscale."""
     try:
         src = img_el.get_attribute("src") or ""
         pil_img = None
@@ -105,13 +105,18 @@ def decode_qr_from_element(img_el):
                 pil_img = Image.open(BytesIO(r.content))
         if pil_img is None:
             pil_img = Image.open(BytesIO(img_el.screenshot_as_png))
-        decoded = qr_decode(pil_img)
+
+        gray = pil_img.convert("L")
+        padded = ImageOps.expand(gray, border=24, fill=255)
+        decoded = qr_decode(padded)
+        if not decoded:
+            scaled = padded.resize((padded.width * 2, padded.height * 2), Image.NEAREST)
+            decoded = qr_decode(scaled)
         if decoded:
             return " | ".join([d.data.decode("utf-8", errors="ignore") for d in decoded])
     except Exception:
         pass
     return ""
-
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
     for attempt in range(2):

@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>My Personal Assistant</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f172a'/><text x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' font-size='52'>🤖</text></svg>">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* PIN Lock Screen */
+    #lockScreen {
+      position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .lock-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 32px 24px; width: 100%; max-width: 340px; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .lock-card h2 { font-size: 1.35rem; margin-bottom: 6px; }
+    .lock-card p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    .pin-input {
+      width: 100%; padding: 14px; font-size: 1.4rem; letter-spacing: 10px; text-align: center;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 16px; outline: none;
+    }
+    .pin-input:focus { border-color: var(--primary); }
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 12px 18px;
+      border-radius: 12px; font-weight: 600; font-size: 0.95rem; cursor: pointer;
+      transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-block { width: 100%; }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-success { background: var(--success); }
+    .btn-warning { background: var(--warning); color: #0f172a; }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost { background: var(--surface-2); color: var(--text); }
+    .err-msg { color: var(--danger); font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
+
+    /* App Shell */
+    #app { display: none; flex-direction: column; height: 100vh; max-width: 720px; width: 100%; margin: 0 auto; }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; }
+    .status-dot.offline { background: var(--warning); }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 8px; gap: 4px;
+    }
+    .tab-btn {
+      flex: 1; background: none; border: none; color: var(--muted); padding: 12px 6px;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* Main Content */
+    main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .panel { display: none; flex-direction: column; gap: 14px; }
+    .panel.active { display: flex; }
+
+    /* Summary Cards */
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px; text-align: center;
+    }
+    .stat-card .val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+    .stat-card .lbl { font-size: 0.75rem; color: var(--muted); }
+
+    /* Quick Actions */
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-header h3 { font-size: 0.98rem; }
+    .quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Lists */
+    .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .item-title { font-weight: 600; font-size: 0.95rem; }
+    .item-meta { font-size: 0.8rem; color: var(--muted); }
+    .badge {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-transform: uppercase;
+    }
+    .badge-unpaid { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .badge-paid { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .badge-meeting { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .badge-task { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Chat */
+    .chat-box { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+    .bubble {
+      max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 0.9rem; line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .bubble.bot { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .bubble.user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .bubble-time { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
+    .bubble.user .bubble-time { color: rgba(255,255,255,0.75); }
+    .chat-input-bar {
+      display: flex; gap: 8px; padding: 10px 14px; background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-bar input {
+      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 11px 14px; font-size: 0.92rem; outline: none;
+    }
+    .chat-input-bar input:focus { border-color: var(--primary); }
+
+    /* Forms */
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+    .form-group label { font-size: 0.82rem; color: var(--muted); }
+    .form-group input, .form-group select {
+      background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; outline: none;
+    }
+    .toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: #0ea5e9; color: #fff; padding: 10px 18px; border-radius: 99px;
+      font-size: 0.85rem; font-weight: 600; z-index: 10000; display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    }
+    .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 20px 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- PIN Lock Screen -->
+  <div id="lockScreen">
+    <div class="lock-card">
+      <div style="font-size:2.4rem; margin-bottom:10px;">🔒</div>
+      <h2>Personal Assistant</h2>
+      <p>Enter your 4-digit PIN to continue</p>
+      <input type="password" id="pinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" />
+      <button class="btn btn-block" onclick="unlockApp()">Unlock</button>
+      <div id="pinErr" class="err-msg"></div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <header>
+      <h1><span class="status-dot" id="syncDot"></span> My Assistant</h1>
+      <button class="btn btn-sm btn-ghost" onclick="lockApp()">Lock</button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('chat', this)">💬 Chat</button>
+      <button class="tab-btn" onclick="switchTab('bills', this)">💡 Bills</button>
+      <button class="tab-btn" onclick="switchTab('tasks', this)">📅 Tasks</button>
+      <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ Setup</button>
+    </div>
+
+    <main id="mainScroll">
+      <!-- CHAT TAB -->
+      <section id="tab-chat" class="panel active">
+        <div class="summary-grid">
+          <div class="stat-card">
+            <div class="lbl">Unpaid Bills</div>
+            <div class="val" id="statUnpaid">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Pending Tasks</div>
+            <div class="val" id="statTasks">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Meetings</div>
+            <div class="val" id="statMeetings">0</div>
+          </div>
+        </div>
+
+        <div class="quick-row">
+          <button class="btn btn-ghost btn-sm" onclick="openPortal('FESCO')">⚡ Check FESCO</button>
+          <button class="btn btn-ghost btn-sm" onclick="openPortal('SNGPL')">🔥 Check SNGPL</button>
+        </div>
+
+        <div class="chat-box" id="chatBox"></div>
+      </section>
+
+      <!-- BILLS TAB -->
+      <section id="tab-bills" class="panel">
+        <div class="card">
+          <div class="card-header">
+            <h3>Portal Quick Check</h3>
+          </div>
+          <div class="quick-row">
+            <button class="btn btn-warning btn-sm" onclick="openPortal('FESCO')">⚡ Open FESCO</button>
+            <button class="btn btn-sm" onclick="openPortal('SNGPL')">🔥 Copy & Open SNGPL</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Add / Update Bill</h3></div>
+          <div class="form-group">
+            <label>Provider</label>
+            <select id="billProvider">
+              <option value="FESCO">FESCO (Electricity)</option>
+              <option value="SNGPL">SNGPL (Gas)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Bill Month (e.g., Dec 2026)</label>
+            <input type="text" id="billMonth" placeholder="Dec 2026" />
+          </div>
+          <div class="form-group">
+            <label>Amount (PKR)</label>
+            <input type="number" id="billAmount" placeholder="4500" />
+          </div>
+          <div class="form-group">
+            <label>Due Date</label>
+            <input type="date" id="billDueDate" />
+          </div>
+          <button class="btn btn-block" onclick="addBillFromForm()">Save Bill</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Saved Bills</h3></div>
+          <div class="item-list" id="billsList"></div>
+        </div>
+      </section>
+
+      <!-- TASKS & MEETINGS TAB -->
+      <section id="tab-tasks" class="panel">
+        <div class="card">
+          <div class="card-header"><h3>Add Task / Meeting</h3></div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="taskType">
+              <option value="task">Task / Reminder</option>
+              <option value="meeting">Meeting</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" id="taskTitle" placeholder="e.g., Tax return filing / Client meeting" />
+          </div>
+          <div class="form-group">
+            <label>Date & Time</label>
+            <input type="datetime-local" id="taskDate" />
+          </div>
+          <button class="btn btn-block" onclick="addTaskFromForm()">Add Reminder</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Upcoming & Pending</h3></div>
+          <div class="item-list" id="tasksList"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS TAB -->
+      <section id="tab-settings" class="panel">
+        <div class="card">
+          <div class="card-header"><h3>Utility Numbers (For 1-Tap Check)</h3></div>
+          <div class="form-group">
+            <label>FESCO 14-Digit Reference No.</label>
+            <input type="text" id="cfgFescoRef" placeholder="e.g., 14132112345678" />
+          </div>
+          <div class="form-group">
+            <label>SNGPL Consumer / Account ID</label>
+            <input type="text" id="cfgSngplRef" placeholder="e.g., 12345678901" />
+          </div>
+          <button class="btn btn-block" onclick="saveSettings()">Save Utility Numbers</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>Data & Maintenance</h3></div>
+          <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
+            Offline-first storage is active. If Firebase config is added in code, data syncs automatically across devices.
+          </p>
+          <button class="btn btn-danger btn-block" onclick="purgeDataWithPin()">Clear All Local Data</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Chat Input Bar (Visible on Chat Tab) -->
+    <div class="chat-input-bar" id="chatBar">
+      <input type="text" id="chatInput" placeholder="e.g., SNGPL 2450 due 15 Jan / Meeting Sajid 5pm" onkeypress="if(event.key==='Enter') sendChat()" />
+      <button class="btn" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION (Yahan apna Firebase config aur PIN update karen)
+    // =========================================================================
+    const APP_PIN = "1961"; // Apni marzi ka 4-digit PIN yahan rakhen (screen par show nahi hoga)
+
+    const firebaseConfig = {
+  apiKey: "AIzaSyDVzcwphAAehZpcEfV-nwmFGJhJvm8rrDo",
+  authDomain: "faisal-personal-assistant.firebaseapp.com",
+  projectId: "faisal-personal-assistant",
+  storageBucket: "faisal-personal-assistant.firebasestorage.app",
+  messagingSenderId: "300965184153",
+  appId: "1:300965184153:web:716ebef6af2483bc7c2e08",
+  measurementId: "G-NWS6Y9BV3E"
+};
+
+    let db = null;
+    let useFirebase = false;
+
+    try {
+      if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_")) {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.firestore();
+        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+        useFirebase = true;
+      }
+    } catch (e) {
+      console.warn("Firebase fallback to localStorage:", e);
+    }
+
+    // =========================================================================
+    // 2. STATE & STORAGE
+    // =========================================================================
+    const LS_KEYS = {
+      bills: "pa_bills_v1",
+      tasks: "pa_tasks_v1",
+      chats: "pa_chats_v1",
+      cfg: "pa_cfg_v1"
+    };
+
+    let state = {
+      bills: JSON.parse(localStorage.getItem(LS_KEYS.bills) || "[]"),
+      tasks: JSON.parse(localStorage.getItem(LS_KEYS.tasks) || "[]"),
+      chats: JSON.parse(localStorage.getItem(LS_KEYS.chats) || "[]"),
+      cfg: JSON.parse(localStorage.getItem(LS_KEYS.cfg) || '{"fescoRef":"","sngplRef":""}')
+    };
+
+    function saveLocal() {
+      localStorage.setItem(LS_KEYS.bills, JSON.stringify(state.bills));
+      localStorage.setItem(LS_KEYS.tasks, JSON.stringify(state.tasks));
+      localStorage.setItem(LS_KEYS.chats, JSON.stringify(state.chats));
+      localStorage.setItem(LS_KEYS.cfg, JSON.stringify(state.cfg));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    // =========================================================================
+    // 3. PIN SECURITY
+    // =========================================================================
+    function unlockApp() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === APP_PIN) {
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("app").style.display = "flex";
+        document.getElementById("pinErr").textContent = "";
+        initApp();
+      } else {
+        document.getElementById("pinErr").textContent = "Incorrect PIN. Try again.";
+      }
+    }
+
+    function lockApp() {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("app").style.display = "none";
+      document.getElementById("lockScreen").style.display = "flex";
+    }
+
+    function requirePin(actionName) {
+      const entered = prompt(`Enter your 4-digit PIN to ${actionName}:`);
+      if (entered === APP_PIN) return true;
+      if (entered !== null) showToast("Incorrect PIN — action cancelled");
+      return false;
+    }
+
+    // =========================================================================
+    // 4. FIREBASE SYNC (If Configured)
+    // =========================================================================
+    function initApp() {
+      document.getElementById("syncDot").className = useFirebase ? "status-dot" : "status-dot offline";
+      document.getElementById("cfgFescoRef").value = state.cfg.fescoRef || "";
+      document.getElementById("cfgSngplRef").value = state.cfg.sngplRef || "";
+
+      if (state.chats.length === 0) {
+        addChatMsg("bot", "Assalam-o-Alaikum! Main aapka personal assistant hoon.\n\nAap seedha likh kar entry kar sakty hain:\n• FESCO 4500 due 15 Jan\n• SNGPL 2100 due 20 Jan\n• Meeting Sajid 5pm\n• Task Tax return kal\n\nYa upar buttons sy seedha FESCO/SNGPL bill check karen.");
+      }
+
+      if (useFirebase) {
+        db.collection("bills").orderBy("createdAt", "desc").onSnapshot(snap => {
+          state.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocal(); renderAll();
+        });
+        db.collection("tasks").orderBy("createdAt", "desc").onSnapshot(snap => {
+          state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveLocal(); renderAll();
+        });
+      }
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION
+    // =========================================================================
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`tab-${name}`).classList.add("active");
+      document.getElementById("chatBar").style.display = name === "chat" ? "flex" : "none";
+    }
+
+    // =========================================================================
+    // 6. SMART PORTAL CHECK (FESCO & SNGPL)
+    // =========================================================================
+    function openPortal(provider) {
+      if (provider === "FESCO") {
+        const ref = state.cfg.fescoRef.trim();
+        const url = ref
+          ? `https://bill.pitc.com.pk/fescobill/general?refno=${encodeURIComponent(ref)}`
+          : "https://bill.pitc.com.pk/fescobill";
+        if (ref) navigator.clipboard?.writeText(ref).catch(() => {});
+        window.open(url, "_blank");
+        showToast(ref ? "Opening FESCO bill..." : "Opening FESCO portal (add Ref in Setup)");
+      } else {
+        const ref = state.cfg.sngplRef.trim();
+        if (ref) {
+          navigator.clipboard?.writeText(ref).catch(() => {});
+          showToast("SNGPL ID copied! Paste & solve CAPTCHA.");
+        } else {
+          showToast("Opening SNGPL portal (add ID in Setup)");
+        }
+        window.open("https://www.sngpl.com.pk/login.jsp?mdids=85", "_blank");
+      }
+    }
+
+    // =========================================================================
+    // 7. BILLS CRUD
+    // =========================================================================
+    async function saveBill(bill) {
+      bill.createdAt = Date.now();
+      if (useFirebase) {
+        await db.collection("bills").add(bill);
+      } else {
+        bill.id = "b_" + Date.now();
+        state.bills.unshift(bill);
+        saveLocal();
+        renderAll();
+      }
+    }
+
+    async function addBillFromForm() {
+      const provider = document.getElementById("billProvider").value;
+      const month = document.getElementById("billMonth").value.trim() || new Date().toLocaleString("en-US", { month: "short", year: "numeric" });
+      const amount = Number(document.getElementById("billAmount").value || 0);
+      const dueDate = document.getElementById("billDueDate").value || "";
+
+      if (!amount) { showToast("Please enter amount"); return; }
+
+      await saveBill({ provider, month, amount, dueDate, status: "unpaid" });
+      document.getElementById("billAmount").value = "";
+      showToast(`${provider} bill saved!`);
+    }
+
+    async function toggleBillStatus(id) {
+      const item = state.bills.find(b => b.id === id);
+      if (!item) return;
+      const next = item.status === "paid" ? "unpaid" : "paid";
+      if (useFirebase) {
+        await db.collection("bills").doc(id).update({ status: next });
+      } else {
+        item.status = next; saveLocal(); renderAll();
+      }
+      showToast(`Marked as ${next.toUpperCase()}`);
+    }
+
+    async function deleteBill(id) {
+      if (!requirePin("delete this bill")) return;
+      if (useFirebase) {
+        await db.collection("bills").doc(id).delete();
+      } else {
+        state.bills = state.bills.filter(b => b.id !== id);
+        saveLocal(); renderAll();
+      }
+      showToast("Bill deleted");
+    }
+
+    // =========================================================================
+    // 8. TASKS & MEETINGS CRUD
+    // =========================================================================
+    async function saveTask(task) {
+      task.createdAt = Date.now();
+      if (useFirebase) {
+        await db.collection("tasks").add(task);
+      } else {
+        task.id = "t_" + Date.now();
+        state.tasks.unshift(task);
+        saveLocal();
+        renderAll();
+      }
+    }
+
+    async function addTaskFromForm() {
+      const type = document.getElementById("taskType").value;
+      const title = document.getElementById("taskTitle").value.trim();
+      const dueAt = document.getElementById("taskDate").value || "";
+      if (!title) { showToast("Please enter a title"); return; }
+
+      await saveTask({ type, title, dueAt, status: "pending" });
+      document.getElementById("taskTitle").value = "";
+      showToast(`${type === "meeting" ? "Meeting" : "Task"} saved!`);
+    }
+
+    async function toggleTaskStatus(id) {
+      const item = state.tasks.find(t => t.id === id);
+      if (!item) return;
+      const next = item.status === "done" ? "pending" : "done";
+      if (useFirebase) {
+        await db.collection("tasks").doc(id).update({ status: next });
+      } else {
+        item.status = next; saveLocal(); renderAll();
+      }
+    }
+
+    async function deleteTask(id) {
+      if (!requirePin("delete this item")) return;
+      if (useFirebase) {
+        await db.collection("tasks").doc(id).delete();
+      } else {
+        state.tasks = state.tasks.filter(t => t.id !== id);
+        saveLocal(); renderAll();
+      }
+      showToast("Deleted");
+    }
+
+    // =========================================================================
+    // 9. CHAT PARSER (Simple Natural Language Commands)
+    // =========================================================================
+    function addChatMsg(sender, text) {
+      state.chats.push({ sender, text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+      if (state.chats.length > 60) state.chats.shift();
+      saveLocal();
+      renderChats();
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById("chatInput");
+      const raw = inp.value.trim();
+      if (!raw) return;
+      inp.value = "";
+      addChatMsg("user", raw);
+
+      const lower = raw.toLowerCase();
+
+      // 1) Detect Bill Entry (e.g., "fesco 4500 due 15 jan" or "sngpl 2100")
+      if (lower.includes("fesco") || lower.includes("sngpl")) {
+        const provider = lower.includes("fesco") ? "FESCO" : "SNGPL";
+        const amtMatch = raw.match(/\b(\d{3,6})\b/);
+        if (amtMatch) {
+          const amount = Number(amtMatch[1]);
+          const duePart = raw.match(/due\s+(.+)/i);
+          const month = new Date().toLocaleString("en-US", { month: "short", year: "numeric" });
+          await saveBill({
+            provider,
+            month,
+            amount,
+            dueDate: duePart ? duePart[1].trim() : "",
+            status: "unpaid"
+          });
+          addChatMsg("bot", `✅ ${provider} bill save ho gaya:\nAmount: Rs. ${amount.toLocaleString()}\nMonth: ${month}\nDue: ${duePart ? duePart[1].trim() : "Not set"}\nStatus: Unpaid`);
+        } else {
+          addChatMsg("bot", `${provider} portal open kar raha hoon. Bill amount save karne k liye likhen: "${provider} 4500 due 15 Jan"`);
+          openPortal(provider);
+        }
+        return;
+      }
+
+      // 2) Detect Meeting
+      if (lower.includes("meeting") || lower.includes("meet")) {
+        await saveTask({ type: "meeting", title: raw, dueAt: "", status: "pending" });
+        addChatMsg("bot", `📅 Meeting save ho gayi:\n"${raw}"\n\nTasks tab mein isy manage kar sakty hain.`);
+        return;
+      }
+
+      // 3) Detect Summary Request
+      if (lower.includes("status") || lower.includes("summary") || lower.includes("bills")) {
+        const unpaid = state.bills.filter(b => b.status === "unpaid");
+        const pending = state.tasks.filter(t => t.status === "pending");
+        const msg = `📊 Current Summary:\n• Unpaid Bills: ${unpaid.length}\n• Pending Tasks/Meetings: ${pending.length}`;
+        addChatMsg("bot", msg);
+        return;
+      }
+
+      // 4) Default: Save as Task / Reminder
+      await saveTask({ type: "task", title: raw, dueAt: "", status: "pending" });
+      addChatMsg("bot", `🔔 Reminder/Task save ho gaya:\n"${raw}"`);
+    }
+
+    // =========================================================================
+    // 10. SETTINGS & RENDER
+    // =========================================================================
+    function saveSettings() {
+      state.cfg.fescoRef = document.getElementById("cfgFescoRef").value.trim();
+      state.cfg.sngplRef = document.getElementById("cfgSngplRef").value.trim();
+      saveLocal();
+      showToast("Utility numbers saved!");
+    }
+
+    function purgeDataWithPin() {
+      if (!requirePin("clear ALL local data")) return;
+      state.bills = []; state.tasks = []; state.chats = [];
+      saveLocal();
+      renderAll();
+      showToast("All local data cleared");
+    }
+
+    function renderChats() {
+      const box = document.getElementById("chatBox");
+      box.innerHTML = state.chats.map(c => `
+        <div class="bubble ${c.sender}">
+          ${c.text.replace(/</g, "&lt;")}
+          <div class="bubble-time">${c.time}</div>
+        </div>
+      `).join("");
+      const scroller = document.getElementById("mainScroll");
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    function renderAll() {
+      // Stats
+      document.getElementById("statUnpaid").textContent = state.bills.filter(b => b.status === "unpaid").length;
+      document.getElementById("statTasks").textContent = state.tasks.filter(t => t.type === "task" && t.status === "pending").length;
+      document.getElementById("statMeetings").textContent = state.tasks.filter(t => t.type === "meeting" && t.status === "pending").length;
+
+      // Bills
+      const bList = document.getElementById("billsList");
+      if (!state.bills.length) {
+        bList.innerHTML = `<div class="empty">No bills saved yet. Use Chat or the form above.</div>`;
+      } else {
+        bList.innerHTML = state.bills.map(b => `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-title">${b.provider} — Rs. ${Number(b.amount).toLocaleString()}</div>
+                <div class="item-meta">${b.month} • Due: ${b.dueDate || "Not set"}</div>
+              </div>
+              <span class="badge ${b.status === "paid" ? "badge-paid" : "badge-unpaid"}">${b.status}</span>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm ${b.status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleBillStatus('${b.id}')">
+                ${b.status === "paid" ? "Mark Unpaid" : "Mark Paid"}
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="deleteBill('${b.id}')">Delete</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Tasks
+      const tList = document.getElementById("tasksList");
+      if (!state.tasks.length) {
+        tList.innerHTML = `<div class="empty">No tasks or meetings yet.</div>`;
+      } else {
+        tList.innerHTML = state.tasks.map(t => `
+          <div class="item">
+            <div class="item-top">
+              <div>
+                <div class="item-title" style="${t.status === "done" ? "text-decoration:line-through;opacity:0.6" : ""}">${t.title.replace(/</g, "&lt;")}</div>
+                <div class="item-meta">${t.dueAt ? t.dueAt.replace("T", " ") : "No specific date"}</div>
+              </div>
+              <span class="badge ${t.type === "meeting" ? "badge-meeting" : "badge-task"}">${t.type}</span>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm ${t.status === "done" ? "btn-ghost" : "btn-success"}" onclick="toggleTaskStatus('${t.id}')">
+                ${t.status === "done" ? "Reopen" : "Mark Done"}
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="deleteTask('${t.id}')">Delete</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      renderChats();
+    }
+
+    document.getElementById("pinInput").addEventListener("keypress", e => {
+      if (e.key === "Enter") unlockApp();
+    });
+  </script>
+</body>
+</html>

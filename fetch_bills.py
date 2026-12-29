@@ -71,22 +71,22 @@ def parse_fesco_bill(text, ref, qr_data=""):
     return {
         "provider": "FESCO",
         "ref": ref,
-        "consumerName": find_first([r"NAME\s*&\s*ADDRESS\s*\n([^\n]+)", r"Arshad[^\n]+"]),
-        "billingMonth": find_first([r"([A-Z]{3}\s+\d{2})\s+DUE DATE", r"BILL MONTH\s+([A-Z]{3}\s+\d{2})", r"\b([A-Z]{3}\s*2\d)\b"]),
-        "issueDate": find_first([r"ISSUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})"]),
-        "dueDate": find_first([r"DUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})", r"(\d{1,2}\s+[A-Z]{3}\s+\d{2})\s+PAYABLE"]),
-        "units": find_first([r"UNITS[^\d]{0,15}(\d{1,5})\b", r"\b\d{5}\s+\d{5}\s+(\d{1,4})\b"]),
-        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"])),
-        "payableAfterDueDate": to_int(find_first([r"Till\s+\d{2}-[A-Z]{3}-\d{2}\s*([\d,]+)", r"PAYABLE\s+AFTER DUE\s+DATE[^\d]*([\d,]+)"])),
+        "consumerName": find_first([r"NAME\s*&\s*ADDRESS\s*\n([^\n]+)", r"Arshad[^\n]+"], text),
+        "billingMonth": find_first([r"([A-Z]{3}\s+\d{2})\s+DUE DATE", r"BILL MONTH\s+([A-Z]{3}\s+\d{2})", r"\b([A-Z]{3}\s*2\d)\b"], text),
+        "issueDate": find_first([r"ISSUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})"], text),
+        "dueDate": find_first([r"DUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})", r"(\d{1,2}\s+[A-Z]{3}\s+\d{2})\s+PAYABLE"], text),
+        "units": find_first([r"UNITS[^\d]{0,15}(\d{1,5})\b", r"\b\d{5}\s+\d{5}\s+(\d{1,4})\b"], text),
+        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"], text)),
+        "payableAfterDueDate": to_int(find_first([r"Till\s+\d{2}-[A-Z]{3}-\d{2}\s*([\d,]+)", r"PAYABLE\s+AFTER DUE\s+DATE[^\d]*([\d,]+)"], text)),
         "status": "unpaid",
         "qrRaw": qr_data,
         "details": {
-            "totalElectricityCharges": to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)"])),
-            "subsidies": to_int(find_first([r"Subsidies[^\d]*([\d,]+)"])),
-            "netElectricityCharges": to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)"])),
-            "taxes": to_int(find_first([r"Taxes[^\d]*([\d,]+)"])),
-            "currentBill": to_int(find_first([r"Current Bill[^\d]*([\d,]+)"])),
-            "ffca": to_int(find_first([r"Total FFCA[^\d]*([\d,]+)"])),
+            "totalElectricityCharges": to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)"], text)),
+            "subsidies": to_int(find_first([r"Subsidies[^\d]*([\d,]+)"], text)),
+            "netElectricityCharges": to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)"], text)),
+            "taxes": to_int(find_first([r"Taxes[^\d]*([\d,]+)"], text)),
+            "currentBill": to_int(find_first([r"Current Bill[^\d]*([\d,]+)"], text)),
+            "ffca": to_int(find_first([r"Total FFCA[^\d]*([\d,]+)"], text)),
         },
         "rawSnippet": text[:1500],
     }
@@ -95,25 +95,24 @@ def parse_sngpl_bill(text, ref):
     return {
         "provider": "SNGPL",
         "ref": ref,
-        "consumerName": find_first([r"Name:\s*([^\n]+)", r"Account ID\s+\d+"]),
-        "billingMonth": find_first([r"\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})\b"]),
-        "issueDate": find_first([r"Issue Date:\s*([\d-]+)"]),
-        "dueDate": find_first([r"Due Date[^\d]*(\d{2}-\d{2}-\d{4})"]),
-        "units": find_first([r"Gas Consumed HM3[^\d]*([\d.]+)", r"HM3[^\d]*([\d.]+)"]),
-        "payableWithinDueDate": to_int(find_first([r"Payable within Due Date[^\d]*([\d,]+)", r"Total Amount Due[^\d]*([\d,]+)"])),
-        "payableAfterDueDate": to_int(find_first([r"Payable After Due Date[^\d]*([\d,]+)"])),
+        "consumerName": find_first([r"Name:\s*([^\n]+)", r"Account ID\s+\d+"], text),
+        "billingMonth": find_first([r"\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})\b"], text),
+        "issueDate": find_first([r"Issue Date:\s*([\d-]+)"], text),
+        "dueDate": find_first([r"Due Date[^\d]*(\d{2}-\d{2}-\d{4})"], text),
+        "units": find_first([r"Gas Consumed HM3[^\d]*([\d.]+)", r"HM3[^\d]*([\d.]+)"], text),
+        "payableWithinDueDate": to_int(find_first([r"Payable within Due Date[^\d]*([\d,]+)", r"Total Amount Due[^\d]*([\d,]+)"], text)),
+        "payableAfterDueDate": to_int(find_first([r"Payable After Due Date[^\d]*([\d,]+)"], text)),
         "status": "unpaid",
         "details": {
-            "gasCharges": find_first([r"Gas Charges[^\d]*([\d.,]+)"]),
-            "meterRent": find_first([r"Meter Rent[^\d]*([\d.,]+)"]),
-            "fixedCharges": find_first([r"Fixed Charges[^\d]*([\d.,]+)"]),
-            "gst": find_first([r"GST[^\d]*([\d.,]+)"]),
-            "currentBill": find_first([r"Current Bill[^\d]*([\d.,]+)"]),
-            "arrears": find_first([r"Arrears[^\d]*([\d.,]+)"]),
+            "gasCharges": find_first([r"Gas Charges[^\d]*([\d.,]+)"], text),
+            "meterRent": find_first([r"Meter Rent[^\d]*([\d.,]+)"], text),
+            "fixedCharges": find_first([r"Fixed Charges[^\d]*([\d.,]+)"], text),
+            "gst": find_first([r"GST[^\d]*([\d.,]+)"], text),
+            "currentBill": find_first([r"Current Bill[^\d]*([\d.,]+)"], text),
+            "arrears": find_first([r"Arrears[^\d]*([\d.,]+)"], text),
         },
         "rawSnippet": text[:1500],
     }
-
 def decode_qr_from_element(img_el):
     try:
         src = img_el.get_attribute("src") or ""
@@ -206,7 +205,7 @@ def fetch_sngpl(driver, meter):
                 cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code']")
                 if cap_inputs and cap_text:
                     cap_inputs[0].clear()
-                    cap_inputs[0].send_keys(cap_text)
+                    cap_inputs[0].send_keys(cap_text.upper())
 
             before_handles = set(driver.window_handles)
             submit = driver.find_element(By.XPATH, "//button[contains(.,'SUBMIT')] | //input[@value='SUBMIT'] | //input[@type='submit']")

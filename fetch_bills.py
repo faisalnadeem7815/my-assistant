@@ -47,7 +47,7 @@ def create_driver():
     opts.add_argument("--disable-print-preview")
     opts.page_load_strategy = "eager"
     driver = webdriver.Chrome(options=opts)
-    driver.set_page_load_timeout(40)
+    driver.set_page_load_timeout(15)
     driver.implicitly_wait(4)
     return driver
 
@@ -259,13 +259,19 @@ def fetch_sngpl(driver, meter):
             if popup_handle:
                 log(f"[{meter['label']}] Popup window detected!")
                 driver.switch_to.window(popup_handle)
-                time.sleep(3)
+                time.sleep(2)
+                body_text = ""
                 try:
-                    driver.execute_script("window.stop();")
+                    # Direct HTML read avoids JS renderer hang
+                    html = driver.page_source
+                    body_text = re.sub(r"<[^>]+>", " ", html)
+                    body_text = re.sub(r"\s+", " ", body_text).strip()
+                except Exception as pe:
+                    log(f"[{meter['label']}] Popup read error: {pe}")
+                try:
+                    driver.close()
                 except Exception:
                     pass
-                body_text = driver.execute_script("return document.body ? document.body.innerText : '';")
-                driver.close()
                 driver.switch_to.window(main_window)
             else:
                 try:

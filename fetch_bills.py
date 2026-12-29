@@ -1,6 +1,8 @@
 import os
 import json
 import time
+import base64
+import requests
 from io import BytesIO
 from datetime import datetime
 import firebase_admin
@@ -18,7 +20,7 @@ def log(msg):
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 FIREBASE_SA_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT")
 
-log("Initializing Gemini & Firebase...")
+log("Initializing Gemini (gemini-3.8-flash) & Firebase...")
 genai.configure(api_key=GEMINI_API_KEY)
 vision_model = genai.GenerativeModel("gemini-3.8-flash")
 
@@ -43,7 +45,7 @@ def create_driver():
     opts.page_load_strategy = "eager"
     driver = webdriver.Chrome(options=opts)
     driver.set_page_load_timeout(20)
-    driver.implicitly_wait(5)
+    driver.implicitly_wait(4)
     return driver
 
 def solve_captcha_with_ai(img_bytes):
@@ -64,7 +66,7 @@ Reference/Account No: {ref}
 QR Decoded Data (if any): {qr_text}
 
 Bill Page Text:
-{bill_text[:6000]}
+{bill_text[:8000]}
 
 Return JSON with keys:
 {{
@@ -90,6 +92,26 @@ Include all available charge heads, readings, taxes, subsidies, FFCA, and QR bre
             raw = raw[4:]
     return json.loads(raw.strip())
 
+def decode_qr_from_element(img_el):
+    """Direct base64/URL full-res QR decode (fast & accurate)."""
+    try:
+        src = img_el.get_attribute("src") or ""
+        pil_img = None
+        if src.startswith("data:image"):
+            pil_img = Image.open(BytesIO(base64.b64decode(src.split(",", 1)[1])))
+        elif src.startswith("http"):
+            r = requests.get(src, timeout=8)
+            if r.status_code == 200:
+                pil_img = Image.open(BytesIO(r.content))
+        if pil_img is None:
+            pil_img = Image.open(BytesIO(img_el.screenshot_as_png))
+        decoded = qr_decode(pil_img)
+        if decoded:
+            return " | ".join([d.data.decode("utf-8", errors="ignore") for d in decoded])
+    except Exception:
+        pass
+    return ""
+
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
     for attempt in range(2):
@@ -104,8 +126,7 @@ def fetch_fesco(driver, meter):
 
             captcha_imgs = driver.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[alt*='captcha']")
             if captcha_imgs:
-                cap_png = captcha_imgs[0].screenshot_as_png
-                cap_text = solve_captcha_with_ai(cap_png)
+                cap_text = solve_captcha_with_ai(captcha_imgs[0].screenshot_as_png)
                 log(f"[{meter['label']}] CAPTCHA solved -> {cap_text}")
                 cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha']")
                 if cap_inputs and cap_text:
@@ -114,18 +135,30 @@ def fetch_fesco(driver, meter):
 
             submit = driver.find_element(By.CSS_SELECTOR, "input[type='submit'], button[type='submit']")
             submit.click()
-            time.sleep(4)
+            time.sleep(3)
 
             body_text = driver.find_element(By.TAG_NAME, "body").text
             if "REFERENCE NO" in body_text.upper() or "PAYABLE" in body_text.upper():
-                qr_data = ""
+                qr_parts = []
                 for img_el in driver.find_elements(By.TAG_NAME, "img"):
-                    try:
-                        decoded = qr_decode(Image.open(BytesIO(img_el.screenshot_as_png)))
-                        if decoded:
-                            qr_data += " | ".join([d.data.decode("utf-8", errors="ignore") for d in decoded])
-                    except Exception:
-                        pass
+                    q = decode_qr_from_element(img_el)
+                    if q:
+                        qr_parts.append(q)
+                qr_data = " | ".join(qr_parts)
+                log(f"[{meter['label']}] QR decoded: {qr_data[:120] if qr_data else 'NONE'}")
+
+                if "http" in qr_data:
+                    for part in qr_data.split("|"):
+                        url = part.strip()
+                        if url.startswith("http"):
+                            try:
+                                log(f"[{meter['label']}] Opening QR link...")
+                                driver.get(url)
+                                time.sleep(3)
+                                body_text += "\n\n--- QR PAGE ---\n" + driver.find_element(By.TAG_NAME, "body").text
+                            except Exception as qe:
+                                log(f"[{meter['label']}] QR link error: {qe}")
+
                 data = extract_bill_with_ai(body_text, "FESCO", ref, qr_data)
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
@@ -133,7 +166,7 @@ def fetch_fesco(driver, meter):
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                log(f"[{meter['label']}] Bill page did not match expected keywords.")
+                log(f"[{meter['label']}] Snippet: {body_text[:200].replace(chr(10), ' ')}")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
     return None
@@ -152,8 +185,7 @@ def fetch_sngpl(driver, meter):
 
             captcha_imgs = driver.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[src*='kaptcha']")
             if captcha_imgs:
-                cap_png = captcha_imgs[0].screenshot_as_png
-                cap_text = solve_captcha_with_ai(cap_png)
+                cap_text = solve_captcha_with_ai(captcha_imgs[0].screenshot_as_png)
                 log(f"[{meter['label']}] CAPTCHA solved -> {cap_text}")
                 cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code']")
                 if cap_inputs and cap_text:
@@ -164,15 +196,22 @@ def fetch_sngpl(driver, meter):
             submit.click()
             time.sleep(4)
 
+            # Switch to new tab if bill opened in a new window
+            if len(driver.window_handles) > 1:
+                driver.switch_to.window(driver.window_handles[-1])
+                time.sleep(2)
+
             body_text = driver.find_element(By.TAG_NAME, "body").text
-            if "BILLING MONTH" in body_text.upper() or "DUE DATE" in body_text.upper():
+            upper_text = body_text.upper()
+            keywords = ["BILLING MONTH", "DUE DATE", "PAYABLE", "GAS CHARGES", "CONSUMER NO", "AMOUNT DUE", "TOTAL BILL"]
+            if any(k in upper_text for k in keywords) and "INVALID" not in upper_text[:200]:
                 data = extract_bill_with_ai(body_text, "SNGPL", ref)
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
                 data["fetchedAt"] = datetime.utcnow().isoformat()
                 return data
             else:
-                log(f"[{meter['label']}] Bill page did not match expected keywords.")
+                log(f"[{meter['label']}] Snippet: {body_text[:250].replace(chr(10), ' ')}")
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
     return None

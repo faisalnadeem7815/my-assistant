@@ -20,7 +20,7 @@ FIREBASE_SA_JSON = os.environ.get("FIREBASE_SERVICE_ACCOUNT")
 
 log("Initializing Gemini & Firebase...")
 genai.configure(api_key=GEMINI_API_KEY)
-vision_model = genai.GenerativeModel("gemini-2.0-flash")
+vision_model = genai.GenerativeModel("gemini-3.8-flash")
 
 cred_dict = json.loads(FIREBASE_SA_JSON)
 if not firebase_admin._apps:

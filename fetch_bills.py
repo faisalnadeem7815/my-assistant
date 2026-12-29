@@ -227,14 +227,25 @@ def decode_qr_from_page(driver):
 
     payment_qr = ""
     details_qr = ""
+    charges_candidates = []
+
     for q in found:
-        if q.startswith("000201") or "RAAST" in q.upper():
+        qu = q.upper()
+        if q.startswith("000201") or "RAAST" in qu:
             payment_qr = q
         else:
+            charges_candidates.append(q)
+
+    # Prefer the QR that explicitly contains charges/bill breakdown, otherwise the longest non-Raast QR
+    for q in charges_candidates:
+        qu = q.upper()
+        if any(k in qu for k in ["CHARGE", "SUBSID", "GST", "TAX", "TARIFF", "BILL"]):
             details_qr = q
+            break
+    if not details_qr and charges_candidates:
+        details_qr = max(charges_candidates, key=len)
 
     return {"payment": payment_qr, "details": details_qr, "all": found}
-
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
     for attempt in range(4):
@@ -266,6 +277,7 @@ def fetch_fesco(driver, meter):
                 log(f"[{meter['label']}] QRs found={len(qr_res['all'])} | details={qr_res['details'][:100] if qr_res['details'] else 'NONE'} | payment={qr_res['payment'][:60] if qr_res['payment'] else 'NONE'}")
                 data = parse_fesco_bill(body_text, ref, qr_res["payment"])
                 data["qrDetailsRaw"] = qr_res["details"]
+                data["qrAll"] = qr_res["all"]
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
                 data["fetchedAt"] = datetime.utcnow().isoformat()

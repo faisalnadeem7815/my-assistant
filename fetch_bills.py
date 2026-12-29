@@ -161,7 +161,28 @@ def parse_sngpl_bill(text, ref):
         },
         "rawSnippet": text[:1500],
     }
-
+def parse_fesco_details_qr(qr_text):
+    """Parse FESCO Charges/Consumer Details QR into structured fields."""
+    if not qr_text or "CONSUMER DETAILS" not in qr_text.upper():
+        return {}
+    return {
+        "oldRef": find_first([r"OLD\s*REF[^\d]*(\d+)"], qr_text),
+        "consumerId": find_first([r"CONSUMER\s*ID[^\d]*(\d+)"], qr_text),
+        "division": find_first([r"DIVISION\s*NAME\s*:?\s*([^\n]+)"], qr_text).strip(),
+        "subdivision": find_first([r"SUBDIVISION\s*NAME\s*:?\s*([^\n]+)"], qr_text).strip(),
+        "connectionDate": find_first([r"CONNECTION\s*DATE[^\d]*([\d-]+)"], qr_text),
+        "sanctionedLoad": find_first([r"SANCTIONED\s*LOAD[^\d]*([\d.]+)"], qr_text),
+        "units": find_first([r"UNITS[^\d]*(\d+)"], qr_text),
+        "variableCharges": find_first([r"VARIABLE\s*CHARGES[^\d]*([\d,.]+)"], qr_text),
+        "fixedCharges": find_first([r"FIXED\s*CHARGES[^\d]*([\d,.]+)"], qr_text),
+        "qta": find_first([r"QTA[^\d]*([\d,.]+)"], qr_text),
+        "fcSurcharge": find_first([r"F\.?C\.?\s*SURCHARGE[^\d]*([\d,.]+)"], qr_text),
+        "energyTotal": find_first([r"ENERGY\s*DETAILS\s*TOTAL[^\d]*([\d,.]+)"], qr_text),
+        "gst": find_first([r"GST[^\d]*([\d,.]+)"], qr_text),
+        "electricityDuty": find_first([r"(?:ELECTRICITY\s*DUTY|ED)[^\d]*([\d,.]+)"], qr_text),
+        "taxesTotal": find_first([r"TAXES\s*TOTAL[^\d]*([\d,.]+)"], qr_text),
+        "ffcaTotal": find_first([r"FFCA\s*(?:DETAILS\s*)?TOTAL[^\d]*([\d,.]+)"], qr_text),
+    }
 def decode_qr_from_image(pil_img):
     gray = pil_img.convert("L")
     padded = ImageOps.expand(gray, border=30, fill=255)
@@ -278,6 +299,7 @@ def fetch_fesco(driver, meter):
                 data = parse_fesco_bill(body_text, ref, qr_res["payment"])
                 data["qrDetailsRaw"] = qr_res["details"]
                 data["qrAll"] = qr_res["all"]
+                data["qrBreakdown"] = parse_fesco_details_qr(qr_res["details"])
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
                 data["fetchedAt"] = datetime.utcnow().isoformat()

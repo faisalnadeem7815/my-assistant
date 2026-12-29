@@ -25,7 +25,7 @@ jobs:
 
       - name: Install Python packages
         run: |
-          pip install --no-cache-dir --prefer-binary "selenium>=4.18.0" "pillow>=10.0.0" "pyzbar>=0.1.9" "requests>=2.31.0" "ddddocr>=1.4.11"
+          pip install --no-cache-dir --prefer-binary "selenium>=4.18.0" "pillow>=10.0.0" "pyzbar>=0.1.9" "requests>=2.31.0" "ddddocr>=1.4.11" "opencv-python-headless>=4.9.0"
           pip install --no-cache-dir --prefer-binary "firebase-admin>=6.5.0"  
       - name: Run Bill Fetcher
         env:

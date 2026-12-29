@@ -70,23 +70,56 @@ def to_int(val):
     digits = re.sub(r"[^\d]", "", str(val or ""))
     return int(digits) if digits else 0
 
+def parse_raast_qr(qr_data):
+    """Extract IBAN and amount from EMVCo/Raast QR payload."""
+    info = {"iban": "", "amount": 0}
+    if not qr_data:
+        return info
+    iban_m = re.search(r"(PK\d{2}[A-Z]{4}\d{16})", qr_data)
+    if iban_m:
+        info["iban"] = iban_m.group(1)
+    amt_m = re.search(r"530358654(\d{2})(\d+(?:\.\d+)?)", qr_data)
+    if amt_m:
+        ln = int(amt_m.group(1))
+        info["amount"] = to_int(amt_m.group(2)[:ln])
+    return info
+
 def parse_fesco_bill(text, ref, qr_data=""):
+    qr_info = parse_raast_qr(qr_data)
+    name_val = find_first([
+        r"NAME\s*&\s*ADDRESS\s*(?:نام\s*و\s*پتہ\s*)?\n?([^\n]+)",
+        r"(Arshad\s+Bibi[^\n]+)"
+    ], text)
+    name_val = re.sub(r"نام\s*و\s*پتہ", "", name_val).strip()
+
+    issue_date = find_first([r"ISSUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})"], text)
+    bill_month = find_first([
+        r"([A-Z]{3}\s+2[6-9])\s+DUE DATE",
+        r"BILL MONTH\s+([A-Z]{3}\s+\d{2})",
+        r"([A-Z]{3}\s+2[6-9])"
+    ], text)
+    if not bill_month and issue_date:
+        bill_month = " ".join(issue_date.split()[-2:])
+
     return {
         "provider": "FESCO",
         "ref": ref,
-        "consumerName": find_first([r"NAME\s*&\s*ADDRESS\s*\n([^\n]+)", r"Arshad[^\n]+"], text),
-        "billingMonth": find_first([r"([A-Z]{3}\s+\d{2})\s+DUE DATE", r"BILL MONTH\s+([A-Z]{3}\s+\d{2})", r"\b([A-Z]{3}\s*2\d)\b"], text),
-        "issueDate": find_first([r"ISSUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})"], text),
+        "consumerId": find_first([r"CONSUMER ID[^\d]*(\d{8,14})"], text),
+        "consumerName": name_val,
+        "billingMonth": bill_month,
+        "issueDate": issue_date,
         "dueDate": find_first([r"DUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})", r"(\d{1,2}\s+[A-Z]{3}\s+\d{2})\s+PAYABLE"], text),
         "units": find_first([r"UNITS[^\d]{0,15}(\d{1,5})\b", r"\b\d{5}\s+\d{5}\s+(\d{1,4})\b"], text),
-        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"], text)),
+        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"], text)) or qr_info["amount"],
         "payableAfterDueDate": to_int(find_first([r"Till\s+\d{2}-[A-Z]{3}-\d{2}\s*([\d,]+)", r"PAYABLE\s+AFTER DUE\s+DATE[^\d]*([\d,]+)"], text)),
         "status": "unpaid",
         "qrRaw": qr_data,
+        "qrAmount": qr_info["amount"],
+        "qrIban": qr_info["iban"],
         "details": {
-            "totalElectricityCharges": to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)"], text)),
+            "totalElectricityCharges": to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)", r"Electricity Charges[^\d]*([\d,]+)"], text)),
             "subsidies": to_int(find_first([r"Subsidies[^\d]*([\d,]+)"], text)),
-            "netElectricityCharges": to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)"], text)),
+            "netElectricityCharges": to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)", r"Net Charges[^\d]*([\d,]+)"], text)),
             "taxes": to_int(find_first([r"Taxes[^\d]*([\d,]+)"], text)),
             "currentBill": to_int(find_first([r"Current Bill[^\d]*([\d,]+)"], text)),
             "ffca": to_int(find_first([r"Total FFCA[^\d]*([\d,]+)"], text)),
@@ -144,6 +177,8 @@ def decode_qr_from_image(pil_img):
     return data if data else ""
 
 def decode_qr_from_page(driver):
+    """Collect all QR codes on the page and separate Raast payment QR vs Bill Charges QR."""
+    found = []
     for img_el in driver.find_elements(By.TAG_NAME, "img"):
         try:
             src = img_el.get_attribute("src") or ""
@@ -157,20 +192,32 @@ def decode_qr_from_page(driver):
             if pil_img is None:
                 pil_img = Image.open(BytesIO(img_el.screenshot_as_png))
             q = decode_qr_from_image(pil_img)
-            if q:
-                return q
+            if q and q not in found:
+                found.append(q)
         except Exception:
             pass
-    try:
-        full_png = driver.get_screenshot_as_png()
-        full_img = Image.open(BytesIO(full_png))
-        w, h = full_img.size
-        q = decode_qr_from_image(full_img.crop((0, 0, w, int(h * 0.65))))
-        if q:
-            return q
-    except Exception:
-        pass
-    return ""
+
+    if len(found) < 2:
+        try:
+            full_png = driver.get_screenshot_as_png()
+            full_img = Image.open(BytesIO(full_png))
+            w, h = full_img.size
+            for crop_box in [(0, 0, w, int(h * 0.65)), (0, int(h * 0.35), w, h)]:
+                q = decode_qr_from_image(full_img.crop(crop_box))
+                if q and q not in found:
+                    found.append(q)
+        except Exception:
+            pass
+
+    payment_qr = ""
+    details_qr = ""
+    for q in found:
+        if q.startswith("000201") or "RAAST" in q.upper():
+            payment_qr = q
+        else:
+            details_qr = q
+
+    return {"payment": payment_qr, "details": details_qr, "all": found}
 
 def fetch_fesco(driver, meter):
     ref = meter["ref"]
@@ -199,9 +246,10 @@ def fetch_fesco(driver, meter):
 
             body_text = driver.find_element(By.TAG_NAME, "body").text
             if "REFERENCE NO" in body_text.upper() or "PAYABLE" in body_text.upper():
-                qr_data = decode_qr_from_page(driver)
-                log(f"[{meter['label']}] QR decoded: {qr_data[:120] if qr_data else 'NONE'}")
-                data = parse_fesco_bill(body_text, ref, qr_data)
+                qr_res = decode_qr_from_page(driver)
+                log(f"[{meter['label']}] QRs found={len(qr_res['all'])} | details={qr_res['details'][:100] if qr_res['details'] else 'NONE'} | payment={qr_res['payment'][:60] if qr_res['payment'] else 'NONE'}")
+                data = parse_fesco_bill(body_text, ref, qr_res["payment"])
+                data["qrDetailsRaw"] = qr_res["details"]
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]
                 data["fetchedAt"] = datetime.utcnow().isoformat()

@@ -223,20 +223,24 @@ def fetch_sngpl(driver, meter):
             acc_input.clear()
             acc_input.send_keys(ref)
 
-            captcha_imgs = driver.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[src*='kaptcha']")
+            # Find CAPTCHA input ONLY inside the same <form> as acc_input
+            form = acc_input.find_element(By.XPATH, "./ancestor::form[1]")
+            captcha_imgs = form.find_elements(By.CSS_SELECTOR, "img[src*='captcha'], img[id*='captcha'], img[src*='kaptcha']")
+            cap_text = ""
+            cap_inputs = []
             if captcha_imgs:
                 cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
                 log(f"[{meter['label']}] Offline CAPTCHA (exact case) -> {cap_text}")
-                cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code'], input[name*='txt'], input[name*='img'], input[type='text']")
-                # Exclude the Consumer Number input box
-                cap_inputs = [el for el in cap_inputs if el != acc_input]
+                cap_inputs = [
+                    el for el in form.find_elements(By.CSS_SELECTOR, "input[type='text'], input:not([type])")
+                    if el != acc_input and el.is_displayed()
+                ]
                 if cap_inputs and cap_text:
                     cap_inputs[0].clear()
-                    # Original case preserve kiya hai (case-sensitive CAPTCHA)
                     cap_inputs[0].send_keys(cap_text)
 
             before_handles = set(driver.window_handles)
-            submit = driver.find_element(By.XPATH, "//button[contains(.,'SUBMIT')] | //input[@value='SUBMIT'] | //input[@type='submit']")
+            submit = form.find_element(By.XPATH, ".//input[@type='submit' or @value='SUBMIT'] | .//button[contains(.,'SUBMIT')]")
             # Debug check: confirm both inputs actually received values
             log(f"[{meter['label']}] Inputs -> acc='{acc_input.get_attribute('value')}', cap_found={len(cap_inputs)}, cap_val='{cap_inputs[0].get_attribute('value') if cap_inputs else 'NONE'}'")
             log(f"[{meter['label']}] Submit -> tag={submit.tag_name}, onclick={submit.get_attribute('onclick')}")

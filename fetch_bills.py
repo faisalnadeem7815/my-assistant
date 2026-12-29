@@ -94,16 +94,29 @@ def parse_fesco_bill(text, ref, qr_data=""):
     }
 
 def parse_sngpl_bill(text, ref):
+    # SNGPL popup text line contains: <ref> <Month YYYY> <withinDue> <DD-MM-YYYY> <afterDue>
+    summary_m = re.search(
+        rf"{re.escape(ref)}\s+([A-Za-z]{{3}}\s+\d{{4}})\s+([\d,]+)\s+(\d{{2}}-\d{{2}}-\d{{4}})\s+([\d,]+)",
+        text
+    )
+    billing_month = summary_m.group(1) if summary_m else find_first([r"\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})\b"], text)
+    payable_within = to_int(summary_m.group(2)) if summary_m else to_int(find_first([r"Payable within Due Date[^\d]*([\d,]+)", r"Total Amount Due[^\d]*([\d,]+)"], text))
+    due_date = summary_m.group(3) if summary_m else find_first([r"Due Date[^\d]*(\d{2}-\d{2}-\d{4})"], text)
+    payable_after = to_int(summary_m.group(4)) if summary_m else to_int(find_first([r"Payable After Due Date[^\d]*([\d,]+)"], text))
+
+    raw_name = find_first([r"Name:\s*(?:نام\s*)?([^\n]+)", r"Account ID\s+\d+"], text)
+    clean_name = raw_name.replace("نام", "").strip()
+
     return {
         "provider": "SNGPL",
         "ref": ref,
-        "consumerName": find_first([r"Name:\s*([^\n]+)", r"Account ID\s+\d+"], text),
-        "billingMonth": find_first([r"\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})\b"], text),
+        "consumerName": clean_name,
+        "billingMonth": billing_month,
         "issueDate": find_first([r"Issue Date:\s*([\d-]+)"], text),
-        "dueDate": find_first([r"Due Date[^\d]*(\d{2}-\d{2}-\d{4})"], text),
+        "dueDate": due_date,
         "units": find_first([r"Gas Consumed HM3[^\d]*([\d.]+)", r"HM3[^\d]*([\d.]+)"], text),
-        "payableWithinDueDate": to_int(find_first([r"Payable within Due Date[^\d]*([\d,]+)", r"Total Amount Due[^\d]*([\d,]+)"], text)),
-        "payableAfterDueDate": to_int(find_first([r"Payable After Due Date[^\d]*([\d,]+)"], text)),
+        "payableWithinDueDate": payable_within,
+        "payableAfterDueDate": payable_after,
         "status": "unpaid",
         "details": {
             "gasCharges": find_first([r"Gas Charges[^\d]*([\d.,]+)"], text),

@@ -44,6 +44,7 @@ def create_driver():
     opts.add_argument("--disable-dev-shm-usage")
     opts.add_argument("--disable-popup-blocking")
     opts.add_argument("--window-size=1280,1024")
+    opts.add_argument("--disable-print-preview")
     opts.page_load_strategy = "eager"
     driver = webdriver.Chrome(options=opts)
     driver.set_page_load_timeout(40)
@@ -258,8 +259,12 @@ def fetch_sngpl(driver, meter):
             if popup_handle:
                 log(f"[{meter['label']}] Popup window detected!")
                 driver.switch_to.window(popup_handle)
-                time.sleep(4)
-                body_text = driver.find_element(By.TAG_NAME, "body").text
+                time.sleep(3)
+                try:
+                    driver.execute_script("window.stop();")
+                except Exception:
+                    pass
+                body_text = driver.execute_script("return document.body ? document.body.innerText : '';")
                 driver.close()
                 driver.switch_to.window(main_window)
             else:

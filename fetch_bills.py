@@ -227,7 +227,9 @@ def fetch_sngpl(driver, meter):
             if captcha_imgs:
                 cap_text = solve_captcha_offline(captcha_imgs[0].screenshot_as_png)
                 log(f"[{meter['label']}] Offline CAPTCHA (exact case) -> {cap_text}")
-                cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code']")
+                cap_inputs = driver.find_elements(By.CSS_SELECTOR, "input[name*='captcha'], input[id*='captcha'], input[name*='code'], input[name*='txt'], input[name*='img'], input[type='text']")
+                # Exclude the Consumer Number input box
+                cap_inputs = [el for el in cap_inputs if el != acc_input]
                 if cap_inputs and cap_text:
                     cap_inputs[0].clear()
                     # Original case preserve kiya hai (case-sensitive CAPTCHA)

@@ -166,22 +166,22 @@ def parse_fesco_details_qr(qr_text):
     if not qr_text or "CONSUMER DETAILS" not in qr_text.upper():
         return {}
     return {
-        "oldRef": find_first([r"OLD\s*REF[^\d]*(\d+)"], qr_text),
-        "consumerId": find_first([r"CONSUMER\s*ID[^\d]*(\d+)"], qr_text),
+        "oldRef": find_first([r"OLD\s*REF\s*:?\s*(\d+)"], qr_text),
+        "consumerId": find_first([r"CONSUMER\s*ID\s*:?\s*(\d+)"], qr_text),
         "division": find_first([r"DIVISION\s*NAME\s*:?\s*([^\n]+)"], qr_text).strip(),
         "subdivision": find_first([r"SUBDIVISION\s*NAME\s*:?\s*([^\n]+)"], qr_text).strip(),
-        "connectionDate": find_first([r"CONNECTION\s*DATE[^\d]*([\d-]+)"], qr_text),
-        "sanctionedLoad": find_first([r"SANCTIONED\s*LOAD[^\d]*([\d.]+)"], qr_text),
-        "units": find_first([r"UNITS[^\d]*(\d+)"], qr_text),
-        "variableCharges": find_first([r"VARIABLE\s*CHARGES[^\d]*([\d,.]+)"], qr_text),
-        "fixedCharges": find_first([r"FIXED\s*CHARGES[^\d]*([\d,.]+)"], qr_text),
-        "qta": find_first([r"QTA[^\d]*([\d,.]+)"], qr_text),
-        "fcSurcharge": find_first([r"F\.?C\.?\s*SURCHARGE[^\d]*([\d,.]+)"], qr_text),
-        "energyTotal": find_first([r"ENERGY\s*DETAILS\s*TOTAL[^\d]*([\d,.]+)"], qr_text),
-        "gst": find_first([r"GST[^\d]*([\d,.]+)"], qr_text),
-        "electricityDuty": find_first([r"(?:ELECTRICITY\s*DUTY|ED)[^\d]*([\d,.]+)"], qr_text),
-        "taxesTotal": find_first([r"TAXES\s*TOTAL[^\d]*([\d,.]+)"], qr_text),
-        "ffcaTotal": find_first([r"FFCA\s*(?:DETAILS\s*)?TOTAL[^\d]*([\d,.]+)"], qr_text),
+        "connectionDate": find_first([r"CONN(?:ECTION)?\s*DATE\s*:?\s*([\d-]+)"], qr_text),
+        "sanctionedLoad": find_first([r"SAN(?:CTIONED)?\s*LOAD\s*:?\s*([\d.]+)"], qr_text),
+        "units": find_first([r"UNITS\s*:?\s*(\d+)"], qr_text),
+        "variableCharges": find_first([r"VARIABLE\s*CH(?:A)?RG(?:ES)?\s*:?\s*([\d,.]+)"], qr_text),
+        "fixedCharges": find_first([r"FIXED\s*CH(?:A)?RG(?:ES)?\s*:?\s*([\d,.]+)"], qr_text),
+        "qta": find_first([r"QTA\s*:?\s*([\d,.]+)"], qr_text),
+        "fcSurcharge": find_first([r"F\.?C\.?\s*SUR(?:CHARGE)?\s*:?\s*([\d,.]+)"], qr_text),
+        "energyTotal": find_first([r"ENERGY\s*DETAILS\s*[=:]?\s*([\d,.]+)"], qr_text),
+        "gst": find_first([r"\bGST\s*:?\s*([\d,.]+)"], qr_text),
+        "electricityDuty": find_first([r"\bED\s*:?\s*([\d,.]+)"], qr_text),
+        "taxesTotal": find_first([r"TAXES\s*[=:]?\s*([\d,.]+)"], qr_text),
+        "ffcaTotal": find_first([r"FFCA\s*DETAILS\s*[=:]?\s*([\d,.]+)"], qr_text),
     }
 def decode_qr_from_image(pil_img):
     gray = pil_img.convert("L")

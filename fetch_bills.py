@@ -157,8 +157,8 @@ def parse_fesco_bill(text, ref, qr_data=""):
             "grandTotal": to_int(find_first([r"Grand Total[^\d]*([\d,]+)"], text)),
         },
     }
-
-return {
+def parse_sngpl_bill(text, ref):
+    return {
         "provider": "SNGPL",
         "status": "unpaid",
         "consumer": {

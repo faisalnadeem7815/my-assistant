@@ -70,20 +70,6 @@ def to_int(val):
     digits = re.sub(r"[^\d]", "", str(val or ""))
     return int(digits) if digits else 0
 
-def parse_raast_qr(qr_data):
-    """Extract IBAN and amount from EMVCo/Raast QR payload."""
-    info = {"iban": "", "amount": 0}
-    if not qr_data:
-        return info
-    iban_m = re.search(r"(PK\d{2}[A-Z]{4}\d{16})", qr_data)
-    if iban_m:
-        info["iban"] = iban_m.group(1)
-    amt_m = re.search(r"530358654(\d{2})(\d+(?:\.\d+)?)", qr_data)
-    if amt_m:
-        ln = int(amt_m.group(1))
-        info["amount"] = to_int(amt_m.group(2)[:ln])
-    return info
-
 def parse_fesco_bill(text, ref, qr_data=""):
     name_val = find_first([
         r"NAME\s*&\s*ADDRESS\s*(?:نام\s*و\s*پتہ\s*)?\n?([^\n]+)",
@@ -356,8 +342,6 @@ def fetch_fesco(driver, meter):
                 qr_res = decode_qr_from_page(driver)
                 log(f"[{meter['label']}] QRs found={len(qr_res['all'])} | details={qr_res['details'][:100] if qr_res['details'] else 'NONE'} | payment={qr_res['payment'][:60] if qr_res['payment'] else 'NONE'}")
                 data = parse_fesco_bill(body_text, ref, qr_res["payment"])
-               # data["qrDetailsRaw"] = qr_res["details"]
-               # data["qrAll"] = qr_res["all"]
                 data["qrBreakdown"] = parse_fesco_details_qr(qr_res["details"])
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]

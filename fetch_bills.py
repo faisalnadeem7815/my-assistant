@@ -105,6 +105,8 @@ def parse_fesco_bill(text, ref, qr_data=""):
         r"TARIFF\s*:?\s*([A-Z]-\d[a-zA-Z0-9()/\-]*)",
         r"\b(A-1[a-zA-Z0-9()/\-]*|A-2[a-zA-Z0-9()/\-]*|B-\d[a-zA-Z0-9()/\-]*)\b"
     ], text).strip()
+    if "(" in category and ")" not in category:
+        category += ")"
 
     total_elec = to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)", r"Electricity Charges[^\d]*([\d,]+)"], text))
     subsidies = to_int(find_first([r"Subsidies[^\d]*([\d,]+)"], text))

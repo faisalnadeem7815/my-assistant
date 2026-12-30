@@ -3,204 +3,563 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#f4f6f9" />
   <title>My Personal Assistant</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230f172a'/><text x='50%25' y='58%25' dominant-baseline='middle' text-anchor='middle' font-size='52'>🤖</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232563eb'/><text x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='48' fill='white' font-family='sans-serif' font-weight='700'>A</text></svg>">
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --radius: 14px;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --fesco: #d97706;
+      --fesco-soft: #fef3c7;
+      --sngpl: #0284c7;
+      --sngpl-soft: #e0f2fe;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --text: #0f172a;
+      --text-2: #475569;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.05);
+      --radius: 16px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
 
-    /* PIN Lock Screen */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-feature-settings: "tnum" on, "lnum" on;
+    }
+
+    /* ================= LOCK SCREEN ================= */
     #lockScreen {
-      position: fixed; inset: 0; background: var(--bg); z-index: 9999;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #f8fafc 0%, #e2e8f0 100%);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
     }
+
     .lock-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
-      padding: 32px 24px; width: 100%; max-width: 340px; text-align: center;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 36px 26px 28px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
     }
-    .lock-card h2 { font-size: 1.35rem; margin-bottom: 6px; }
-    .lock-card p { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+
+    .lock-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.28);
+    }
+
+    .lock-card h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .lock-card p { color: var(--muted); font-size: 0.86rem; margin-bottom: 22px; }
+
     .pin-input {
-      width: 100%; padding: 14px; font-size: 1.4rem; letter-spacing: 10px; text-align: center;
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; margin-bottom: 16px; outline: none;
+      width: 100%;
+      padding: 14px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 12px;
+      text-align: center;
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 14px;
+      outline: none;
     }
-    .pin-input:focus { border-color: var(--primary); }
+
+    .pin-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+      background: #fff;
+    }
+
+    .bio-btn {
+      width: 100%;
+      margin-top: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 12px 16px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .bio-btn:hover { background: #dbeafe; }
+
+    .err-msg {
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    /* ================= BUTTONS ================= */
     .btn {
-      background: var(--primary); color: #fff; border: none; padding: 12px 18px;
-      border-radius: 12px; font-weight: 600; font-size: 0.95rem; cursor: pointer;
-      transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.18);
     }
-    .btn:hover { background: var(--primary-hover); }
+
+    .btn:hover { background: var(--primary-dark); }
+    .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-block { width: 100%; }
-    .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 8px; }
+    .btn-sm { padding: 7px 11px; font-size: 0.76rem; border-radius: 10px; box-shadow: none; }
     .btn-success { background: var(--success); }
-    .btn-warning { background: var(--warning); color: #0f172a; }
-    .btn-danger { background: var(--danger); }
-    .btn-ghost { background: var(--surface-2); color: var(--text); }
-    .err-msg { color: var(--danger); font-size: 0.85rem; margin-top: 8px; min-height: 18px; }
+    .btn-success:hover { background: #047857; }
+    .btn-warning { background: var(--fesco-soft); color: #92400e; border: 1px solid #fde68a; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+    .btn-ghost { background: var(--surface-soft); color: var(--text-2); border: 1px solid var(--border); box-shadow: none; }
+    .btn-ghost:hover { background: #eef2f6; color: var(--text); }
 
-    /* App Shell */
-    #app { display: none; flex-direction: column; height: 100vh; max-width: 720px; width: 100%; margin: 0 auto; }
+    /* ================= APP SHELL ================= */
+    #app {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+      position: relative;
+      background: var(--bg);
+    }
+
     header {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    header h1 { font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); display: inline-block; }
-    .status-dot.offline { background: var(--warning); }
 
-    /* Navigation Tabs */
-    .tabs {
-      display: flex; background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 0 8px; gap: 4px;
-    }
-    .tab-btn {
-      flex: 1; background: none; border: none; color: var(--muted); padding: 12px 6px;
-      font-size: 0.88rem; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
-    }
-    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .brand { display: flex; align-items: center; gap: 10px; }
 
-    /* Main Content */
-    main { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-    .panel { display: none; flex-direction: column; gap: 14px; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .brand-text h1 { font-size: 1rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
+    .status-dot.offline { background: var(--fesco); }
+
+    /* ================= MAIN CONTENT ================= */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 14px 132px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .panel { display: none; flex-direction: column; gap: 13px; }
     .panel.active { display: flex; }
 
-    /* Summary Cards */
-    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    /* Hero Summary Card */
+    .hero-card {
+      background: linear-gradient(135deg, #1e40af 0%, #2563eb 60%, #3b82f6 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.24);
+    }
+
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .hero-lbl { font-size: 0.78rem; opacity: 0.85; font-weight: 500; }
+    .hero-val { font-size: 1.85rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; }
+
+    .hero-sync-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-sync-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .hero-sync-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .hero-progress-wrap {
+      margin-top: 14px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 99px;
+      height: 7px;
+      overflow: hidden;
+    }
+
+    .hero-progress-bar { height: 100%; background: #6ee7b7; border-radius: 99px; transition: width 0.35s ease; }
+
+    .hero-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 0.74rem;
+      opacity: 0.92;
+      font-weight: 500;
+    }
+
+    /* Summary Grid */
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+
     .stat-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px; text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 9px;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
     }
-    .stat-card .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
-    .stat-card .lbl { font-size: 0.72rem; color: var(--muted); }
 
-    /* Quick Actions */
+    .stat-card .lbl { font-size: 0.7rem; color: var(--muted); font-weight: 600; }
+    .stat-card .val { font-size: 1.25rem; font-weight: 800; margin-top: 3px; color: var(--text); }
+
+    /* Cards & Pills */
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 14px;
+      box-shadow: var(--shadow-sm);
     }
-    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    .card-header h3 { font-size: 0.98rem; }
-    .quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* Lists & Bill Breakdown */
-    .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .card-header h3 { font-size: 0.94rem; font-weight: 700; letter-spacing: -0.01em; }
+    .quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+    .pill-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Follow-up Alert Card */
+    .followup-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #f59e0b;
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+    .followup-title { font-size: 0.84rem; font-weight: 700; color: #92400e; }
+    .followup-text { font-size: 0.82rem; color: #78350f; line-height: 1.38; }
+
+    /* Bill Cards */
+    .item-list { display: flex; flex-direction: column; gap: 11px; }
+
+    .bill-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      border-left: 4px solid var(--primary);
+    }
+    .bill-card.fesco { border-left-color: var(--fesco); }
+    .bill-card.sngpl { border-left-color: var(--sngpl); }
+
     .item {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-    .item-title { font-weight: 600; font-size: 0.95rem; }
-    .item-amount { font-weight: 700; font-size: 1.05rem; color: #38bdf8; margin-top: 2px; }
-    .item-meta { font-size: 0.79rem; color: var(--muted); line-height: 1.35; }
+
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .item-title { font-weight: 700; font-size: 0.89rem; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .item-amount { font-weight: 800; font-size: 1.25rem; color: var(--text); letter-spacing: -0.02em; margin-top: 3px; }
+    .item-amount span { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
+    .item-meta { font-size: 0.77rem; color: var(--muted); line-height: 1.45; }
+
     .badge {
-      font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; white-space: nowrap;
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
     }
-    .badge-unpaid { background: rgba(239,68,68,0.2); color: #fca5a5; }
-    .badge-paid { background: rgba(16,185,129,0.2); color: #6ee7b7; }
-    .badge-meeting { background: rgba(59,130,246,0.2); color: #93c5fd; }
-    .badge-task { background: rgba(245,158,11,0.2); color: #fcd34d; }
-    .badge-provider { background: rgba(148,163,184,0.18); color: #cbd5e1; margin-right: 4px; }
+    .badge-unpaid { background: var(--danger-soft); color: var(--danger); }
+    .badge-paid { background: var(--success-soft); color: var(--success); }
+    .badge-meeting { background: var(--primary-soft); color: var(--primary); }
+    .badge-call { background: #ede9fe; color: #6d28d9; }
+    .badge-task { background: var(--fesco-soft); color: #92400e; }
+    .badge-fesco { background: var(--fesco-soft); color: #b45309; }
+    .badge-sngpl { background: var(--sngpl-soft); color: #0369a1; }
+
     .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
     .bill-details {
-      display: none; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px;
-      font-size: 0.8rem; flex-direction: column; gap: 10px;
+      display: none;
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      font-size: 0.78rem;
+      flex-direction: column;
+      gap: 9px;
     }
     .bill-details.open { display: flex; }
-    .detail-group { background: rgba(30,41,59,0.65); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
-    .detail-group-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; font-weight: 700; margin-bottom: 5px; }
-    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
-    .detail-row { display: flex; justify-content: space-between; gap: 6px; font-size: 0.78rem; }
+
+    .detail-group { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; }
+    .detail-group-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--primary); font-weight: 700; margin-bottom: 6px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 6px; font-size: 0.76rem; }
     .detail-row span:first-child { color: var(--muted); }
-    .detail-row span:last-child { font-weight: 600; text-align: right; }
+    .detail-row span:last-child { font-weight: 700; color: var(--text); text-align: right; }
 
     /* Chat */
     .chat-box { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+
     .bubble {
-      max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 0.9rem; line-height: 1.45;
+      max-width: 86%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      font-size: 0.87rem;
+      line-height: 1.48;
       white-space: pre-wrap;
+      box-shadow: var(--shadow-sm);
     }
-    .bubble.bot { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
-    .bubble.user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
-    .bubble-time { font-size: 0.68rem; color: var(--muted); margin-top: 4px; }
-    .bubble.user .bubble-time { color: rgba(255,255,255,0.75); }
+    .bubble.bot { background: var(--surface); border: 1px solid var(--border); color: var(--text); align-self: flex-start; border-bottom-left-radius: 5px; }
+    .bubble.user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 5px; }
+    .bubble-time { font-size: 0.65rem; color: var(--muted); margin-top: 5px; }
+    .bubble.user .bubble-time { color: rgba(255, 255, 255, 0.78); }
+    .bubble-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+
     .chat-input-bar {
-      display: flex; gap: 8px; padding: 10px 14px; background: var(--surface);
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
+      z-index: 19;
     }
+
     .chat-input-bar input {
-      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; padding: 11px 14px; font-size: 0.92rem; outline: none;
+      flex: 1;
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      outline: none;
     }
-    .chat-input-bar input:focus { border-color: var(--primary); }
+    .chat-input-bar input:focus { border-color: var(--primary); background: #fff; }
+
+    /* Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 720px;
+      height: 64px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      z-index: 30;
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 100%;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+    .tab-btn svg { width: 21px; height: 21px; stroke-width: 2; }
+    .tab-btn.active { color: var(--primary); font-weight: 700; }
 
     /* Forms */
-    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
-    .form-group label { font-size: 0.82rem; color: var(--muted); }
+    .form-group { display: flex; flex-direction: column; gap: 4px; margin-bottom: 11px; }
+    .form-group label { font-size: 0.78rem; color: var(--text-2); font-weight: 600; }
     .form-group input, .form-group select {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; outline: none;
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      outline: none;
     }
+    .form-group input:focus, .form-group select:focus { border-color: var(--primary); background: #fff; }
+
     .toast {
-      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
-      background: #0ea5e9; color: #fff; padding: 10px 18px; border-radius: 99px;
-      font-size: 0.85rem; font-weight: 600; z-index: 10000; display: none;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; max-width: 90%;
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 10000;
+      display: none;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.28);
+      text-align: center;
+      max-width: 90%;
     }
-    .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 20px 10px; }
-    details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; color: var(--muted); list-style: none; }
-    details[open] summary { margin-bottom: 12px; color: var(--text); }
+    .empty { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 20px 10px; }
   </style>
 </head>
 <body>
 
-  <!-- PIN Lock Screen -->
+  <!-- PIN & BIOMETRIC LOCK SCREEN -->
   <div id="lockScreen">
     <div class="lock-card">
-      <div style="font-size:2.4rem; margin-bottom:10px;">🔒</div>
+      <div class="lock-logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
       <h2>Personal Assistant</h2>
-      <p>Enter your 4-digit PIN to continue</p>
+      <p>Enter your 4-digit PIN or use fingerprint</p>
       <input type="password" id="pinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••" />
       <button class="btn btn-block" onclick="unlockApp()">Unlock</button>
+      <button class="bio-btn" id="bioUnlockBtn" onclick="unlockWithBiometric()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+        Unlock with Fingerprint
+      </button>
       <div id="pinErr" class="err-msg"></div>
     </div>
   </div>
 
-  <!-- Main App -->
+  <!-- MAIN APP -->
   <div id="app">
     <header>
-      <h1><span class="status-dot" id="syncDot"></span> My Assistant</h1>
+      <div class="brand">
+        <div class="brand-icon">A</div>
+        <div class="brand-text">
+          <h1>My Assistant</h1>
+          <div class="brand-sub"><span class="status-dot" id="syncDot"></span><span id="syncLabel">Synced</span></div>
+        </div>
+      </div>
       <button class="btn btn-sm btn-ghost" onclick="lockApp()">Lock</button>
     </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('chat', this)">💬 Chat</button>
-      <button class="tab-btn" onclick="switchTab('bills', this)">💡 Bills</button>
-      <button class="tab-btn" onclick="switchTab('tasks', this)">📅 Tasks</button>
-      <button class="tab-btn" onclick="switchTab('settings', this)">⚙️ Setup</button>
-    </div>
-
     <main id="mainScroll">
-      <!-- CHAT TAB -->
+      <!-- 1. HOME / CHAT TAB -->
       <section id="tab-chat" class="panel active">
         <div class="summary-grid">
           <div class="stat-card">
@@ -217,108 +576,83 @@
           </div>
         </div>
 
+        <!-- Due Follow-up Check-in Cards -->
+        <div id="followUpZone" style="display:flex; flex-direction:column; gap:8px;"></div>
+
         <div class="quick-row">
-          <button class="btn btn-ghost btn-sm" onclick="openPortal('FESCO')">⚡ Check FESCO</button>
-          <button class="btn btn-ghost btn-sm" onclick="openPortal('SNGPL')">🔥 Check SNGPL</button>
+          <button class="btn btn-ghost btn-sm" onclick="switchTab('bills', document.getElementById('nav-bills'))">View Bills</button>
+          <button class="btn btn-ghost btn-sm" onclick="openPortal('FESCO')">Open FESCO Portal</button>
         </div>
 
         <div class="chat-box" id="chatBox"></div>
       </section>
 
-      <!-- BILLS TAB -->
+      <!-- 2. BILLS TAB (100% Automated latest_bills) -->
       <section id="tab-bills" class="panel">
-        <!-- Summary Cards -->
-        <div class="summary-grid">
-          <div class="stat-card">
-            <div class="lbl">Unpaid Payable</div>
-            <div class="val" id="billTotalUnpaid" style="color:#fca5a5;">0</div>
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-lbl">Total Unpaid Payable</div>
+              <div class="hero-val" id="billTotalUnpaid">Rs. 0</div>
+            </div>
+            <button class="hero-sync-btn" id="fetchAllBtn" onclick="triggerGitHubFetch()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+              Fetch Bills
+            </button>
           </div>
-          <div class="stat-card">
-            <div class="lbl">Unpaid Count</div>
-            <div class="val" id="billCountUnpaid">0</div>
+          <div class="hero-progress-wrap">
+            <div class="hero-progress-bar" id="billProgressBar" style="width:0%;"></div>
           </div>
-          <div class="stat-card">
-            <div class="lbl">Paid Count</div>
-            <div class="val" id="billCountPaid" style="color:#6ee7b7;">0</div>
+          <div class="hero-footer">
+            <span id="billProgressText">0 of 0 bills paid</span>
+            <span id="autoBillsCount">0 fetched</span>
           </div>
         </div>
 
-        <!-- On-Demand Sync & Portals -->
-        <div class="card">
-          <div class="card-header">
-            <h3>Utility Sync & Portals</h3>
-            <button class="btn btn-sm" id="fetchAllBtn" onclick="triggerGitHubFetch()">🔄 Fetch All Bills</button>
-          </div>
-          <div id="fetchStatus" style="font-size:0.78rem; color:var(--muted); margin-bottom:10px; display:none;"></div>
-          <div class="quick-row">
-            <button class="btn btn-warning btn-sm" onclick="openPortal('FESCO')">⚡ Open FESCO</button>
-            <button class="btn btn-ghost btn-sm" onclick="openPortal('SNGPL')">🔥 Copy & Open SNGPL</button>
-          </div>
+        <div id="fetchStatus" style="display:none; font-size:0.78rem; color:var(--primary); background:var(--primary-soft); border:1px solid #bfdbfe; padding:9px 12px; border-radius:12px;"></div>
+
+        <div class="pill-row">
+          <button class="pill active" onclick="setBillFilter('all', this)">All</button>
+          <button class="pill" onclick="setBillFilter('unpaid', this)">Unpaid</button>
+          <button class="pill" onclick="setBillFilter('paid', this)">Paid</button>
+          <button class="pill" onclick="setBillFilter('FESCO', this)">FESCO</button>
+          <button class="pill" onclick="setBillFilter('SNGPL', this)">SNGPL</button>
         </div>
 
-        <!-- Automated Utility Bills (latest_bills from Firestore) -->
-        <div class="card">
-          <div class="card-header">
-            <h3>Fetched Utility Bills</h3>
-            <span class="item-meta" id="autoBillsCount">0 meters</span>
-          </div>
-          <div class="item-list" id="autoBillsList"></div>
-        </div>
-
-        <!-- Manual Bill Entry (Collapsible) -->
-        <div class="card">
-          <details>
-            <summary>➕ Add Manual Bill Entry</summary>
-            <div class="form-group">
-              <label>Provider</label>
-              <select id="billProvider">
-                <option value="FESCO">FESCO (Electricity)</option>
-                <option value="SNGPL">SNGPL (Gas)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Bill Month (e.g., Dec 2026)</label>
-              <input type="text" id="billMonth" placeholder="Dec 2026" />
-            </div>
-            <div class="form-group">
-              <label>Amount (PKR)</label>
-              <input type="number" id="billAmount" placeholder="4500" />
-            </div>
-            <div class="form-group">
-              <label>Due Date</label>
-              <input type="date" id="billDueDate" />
-            </div>
-            <button class="btn btn-block" onclick="addBillFromForm()">Save Manual Bill</button>
-          </details>
-        </div>
-
-        <!-- Saved Manual Bills -->
-        <div class="card" id="manualBillsCard" style="display:none;">
-          <div class="card-header"><h3>Manual Bills</h3></div>
-          <div class="item-list" id="billsList"></div>
-        </div>
+        <div class="item-list" id="autoBillsList"></div>
       </section>
 
-      <!-- TASKS & MEETINGS TAB -->
+      <!-- 3. TASKS & SCHEDULE TAB -->
       <section id="tab-tasks" class="panel">
         <div class="card">
-          <div class="card-header"><h3>Add Task / Meeting</h3></div>
+          <div class="card-header"><h3>Add Task / Call / Meeting</h3></div>
           <div class="form-group">
             <label>Type</label>
             <select id="taskType">
               <option value="task">Task / Reminder</option>
+              <option value="call">Phone Call</option>
               <option value="meeting">Meeting</option>
             </select>
           </div>
           <div class="form-group">
             <label>Title</label>
-            <input type="text" id="taskTitle" placeholder="e.g., Tax return filing / Client meeting" />
+            <input type="text" id="taskTitle" placeholder="e.g., Call Ghazanfar / Client meeting" />
           </div>
           <div class="form-group">
-            <label>Date & Time</label>
+            <label>Main Date & Time</label>
             <input type="datetime-local" id="taskDate" />
           </div>
-          <button class="btn btn-block" onclick="addTaskFromForm()">Add Reminder</button>
+          <div class="quick-row">
+            <div class="form-group">
+              <label>Pre-Alert (Optional)</label>
+              <input type="datetime-local" id="taskAlert" />
+            </div>
+            <div class="form-group">
+              <label>Follow-up Check</label>
+              <input type="datetime-local" id="taskFollowUp" />
+            </div>
+          </div>
+          <button class="btn btn-block" onclick="addTaskFromForm()">Save Reminder</button>
         </div>
 
         <div class="card">
@@ -327,13 +661,28 @@
         </div>
       </section>
 
-      <!-- SETTINGS TAB -->
+      <!-- 4. SETUP & SECURITY TAB -->
       <section id="tab-settings" class="panel">
         <div class="card">
-          <div class="card-header"><h3>GitHub On-Demand Sync (Optional)</h3></div>
-          <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
-            Stored only on this device (localStorage) to trigger your GitHub Actions workflow from the Bills tab.
+          <div class="card-header"><h3>Security & Biometric Lock</h3></div>
+          <p style="font-size:0.78rem; color:var(--muted); margin-bottom:11px;">
+            Use your phone's fingerprint sensor to unlock quickly. Your 4-digit PIN remains active as backup.
           </p>
+          <div class="quick-row" style="margin-bottom:12px;">
+            <button class="btn btn-sm" onclick="registerBiometric()">Enable Fingerprint</button>
+            <button class="btn btn-sm btn-ghost" onclick="disableBiometric()">Remove Fingerprint</button>
+          </div>
+          <div class="form-group">
+            <label>Change 4-Digit PIN (Current default: 7815)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="password" id="newPinInput" maxlength="4" inputmode="numeric" placeholder="New 4-digit PIN" style="flex:1;" />
+              <button class="btn btn-sm" onclick="changeAppPin()">Update</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3>GitHub On-Demand Sync</h3></div>
           <div class="form-group">
             <label>Repo (owner/repo)</label>
             <input type="text" id="cfgGhRepo" placeholder="faisalnadeem7815/my-assistant" />
@@ -350,33 +699,53 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><h3>Utility Numbers (For 1-Tap Check)</h3></div>
+          <div class="card-header"><h3>Saved Utility References</h3></div>
           <div class="form-group">
             <label>FESCO 14-Digit Reference No.</label>
-            <input type="text" id="cfgFescoRef" placeholder="e.g., 09131430478309" />
+            <input type="text" id="cfgFescoRef" placeholder="09131430478309" />
           </div>
           <div class="form-group">
             <label>SNGPL Consumer / Account ID</label>
-            <input type="text" id="cfgSngplRef" placeholder="e.g., 36301519942" />
+            <input type="text" id="cfgSngplRef" placeholder="36301519942" />
           </div>
           <button class="btn btn-block" onclick="saveSettings()">Save Utility Numbers</button>
         </div>
 
         <div class="card">
           <div class="card-header"><h3>Data & Maintenance</h3></div>
-          <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
-            Offline-first storage is active. If Firebase config is added in code, data syncs automatically across devices.
-          </p>
-          <button class="btn btn-danger btn-block" onclick="purgeDataWithPin()">Clear All Local Data</button>
+          <div class="quick-row">
+            <button class="btn btn-sm btn-ghost" onclick="exportBackupJson()">Export Backup</button>
+            <button class="btn btn-sm btn-danger" onclick="purgeDataWithPin()">Clear Local Cache</button>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Chat Input Bar (Visible on Chat Tab) -->
+    <!-- Chat Input Bar -->
     <div class="chat-input-bar" id="chatBar">
-      <input type="text" id="chatInput" placeholder="e.g., SNGPL 2450 due 15 Jan / Meeting Sajid 5pm" onkeypress="if(event.key==='Enter') sendChat()" />
+      <input type="text" id="chatInput" placeholder="e.g., kal 11 bjy Ghazanfar ko call, 10:55 alert, 12 bjy follow-up" onkeypress="if(event.key==='Enter') sendChat()" />
       <button class="btn" onclick="sendChat()">Send</button>
     </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="tab-btn active" id="nav-chat" onclick="switchTab('chat', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Chat
+      </button>
+      <button class="tab-btn" id="nav-bills" onclick="switchTab('bills', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/></svg>
+        Bills
+      </button>
+      <button class="tab-btn" id="nav-tasks" onclick="switchTab('tasks', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+        Tasks
+      </button>
+      <button class="tab-btn" id="nav-settings" onclick="switchTab('settings', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        Setup
+      </button>
+    </nav>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -387,9 +756,9 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIGURATION
+    // 1. CONFIGURATION (Original Firebase config preserved)
     // =========================================================================
-    const APP_PIN = "1961";
+    const DEFAULT_PIN = "7815";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDVzcwphAAehZpcEfV-nwmFGJhJvm8rrDo",
@@ -403,7 +772,6 @@
 
     let db = null;
     let useFirebase = false;
-
     try {
       if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_")) {
         firebase.initializeApp(firebaseConfig);
@@ -419,23 +787,27 @@
     // 2. STATE & STORAGE
     // =========================================================================
     const LS_KEYS = {
-      bills: "pa_bills_v1",
       latestBills: "pa_latest_bills_v1",
       tasks: "pa_tasks_v1",
       chats: "pa_chats_v1",
-      cfg: "pa_cfg_v1"
+      cfg: "pa_cfg_v1",
+      pin: "pa_pin_v1",
+      bioId: "pa_bio_cred_id"
     };
 
+    let currentBillFilter = "all";
     let state = {
-      bills: JSON.parse(localStorage.getItem(LS_KEYS.bills) || "[]"),
       latestBills: JSON.parse(localStorage.getItem(LS_KEYS.latestBills) || "[]"),
       tasks: JSON.parse(localStorage.getItem(LS_KEYS.tasks) || "[]"),
       chats: JSON.parse(localStorage.getItem(LS_KEYS.chats) || "[]"),
       cfg: JSON.parse(localStorage.getItem(LS_KEYS.cfg) || '{"fescoRef":"","sngplRef":"","ghRepo":"faisalnadeem7815/my-assistant","ghWorkflow":"fetch_bills.yml","ghToken":""}')
     };
 
+    function getAppPin() {
+      return localStorage.getItem(LS_KEYS.pin) || DEFAULT_PIN;
+    }
+
     function saveLocal() {
-      localStorage.setItem(LS_KEYS.bills, JSON.stringify(state.bills));
       localStorage.setItem(LS_KEYS.latestBills, JSON.stringify(state.latestBills));
       localStorage.setItem(LS_KEYS.tasks, JSON.stringify(state.tasks));
       localStorage.setItem(LS_KEYS.chats, JSON.stringify(state.chats));
@@ -446,7 +818,7 @@
       const t = document.getElementById("toast");
       t.textContent = msg;
       t.style.display = "block";
-      setTimeout(() => { t.style.display = "none"; }, 2600);
+      setTimeout(() => { t.style.display = "none"; }, 2800);
     }
 
     function escapeHtml(str) {
@@ -454,15 +826,25 @@
     }
 
     // =========================================================================
-    // 3. PIN SECURITY
+    // 3. PIN & WEBAUTHN FINGERPRINT LOCK
     // =========================================================================
+    function initLockScreen() {
+      const bioBtn = document.getElementById("bioUnlockBtn");
+      const hasBio = !!localStorage.getItem(LS_KEYS.bioId) && window.PublicKeyCredential;
+      bioBtn.style.display = hasBio ? "flex" : "none";
+    }
+
+    function openUnlockedApp() {
+      document.getElementById("lockScreen").style.display = "none";
+      document.getElementById("app").style.display = "flex";
+      document.getElementById("pinErr").textContent = "";
+      initApp();
+    }
+
     function unlockApp() {
       const val = document.getElementById("pinInput").value.trim();
-      if (val === APP_PIN) {
-        document.getElementById("lockScreen").style.display = "none";
-        document.getElementById("app").style.display = "flex";
-        document.getElementById("pinErr").textContent = "";
-        initApp();
+      if (val === getAppPin()) {
+        openUnlockedApp();
       } else {
         document.getElementById("pinErr").textContent = "Incorrect PIN. Try again.";
       }
@@ -472,20 +854,88 @@
       document.getElementById("pinInput").value = "";
       document.getElementById("app").style.display = "none";
       document.getElementById("lockScreen").style.display = "flex";
+      initLockScreen();
     }
 
     function requirePin(actionName) {
       const entered = prompt(`Enter your 4-digit PIN to ${actionName}:`);
-      if (entered === APP_PIN) return true;
+      if (entered === getAppPin()) return true;
       if (entered !== null) showToast("Incorrect PIN — action cancelled");
       return false;
     }
 
+    function changeAppPin() {
+      const next = document.getElementById("newPinInput").value.trim();
+      if (!/^\d{4}$/.test(next)) { showToast("PIN must be exactly 4 digits"); return; }
+      if (!requirePin("change your PIN")) return;
+      localStorage.setItem(LS_KEYS.pin, next);
+      document.getElementById("newPinInput").value = "";
+      showToast("PIN updated successfully!");
+    }
+
+    function bufToB64(buf) {
+      return btoa(String.fromCharCode(...new Uint8Array(buf)));
+    }
+    function b64ToBuf(b64) {
+      return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    }
+
+    async function registerBiometric() {
+      if (!window.PublicKeyCredential) {
+        showToast("Fingerprint is not supported on this browser");
+        return;
+      }
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = crypto.getRandomValues(new Uint8Array(16));
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: "Personal Assistant" },
+            user: { id: userId, name: "owner", displayName: "Owner" },
+            pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+            authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+            timeout: 60000
+          }
+        });
+        localStorage.setItem(LS_KEYS.bioId, bufToB64(cred.rawId));
+        showToast("Fingerprint lock enabled on this device!");
+      } catch (e) {
+        showToast("Fingerprint setup cancelled or unavailable");
+      }
+    }
+
+    function disableBiometric() {
+      localStorage.removeItem(LS_KEYS.bioId);
+      showToast("Fingerprint lock removed");
+    }
+
+    async function unlockWithBiometric() {
+      const savedId = localStorage.getItem(LS_KEYS.bioId);
+      if (!savedId) return;
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ id: b64ToBuf(savedId), type: "public-key" }],
+            userVerification: "required",
+            timeout: 60000
+          }
+        });
+        openUnlockedApp();
+      } catch (e) {
+        document.getElementById("pinErr").textContent = "Fingerprint not verified — use PIN.";
+      }
+    }
+
     // =========================================================================
-    // 4. FIREBASE SYNC
+    // 4. FIREBASE SYNC (Original latest_bills & tasks preserved)
     // =========================================================================
+    let appInitialized = false;
     function initApp() {
       document.getElementById("syncDot").className = useFirebase ? "status-dot" : "status-dot offline";
+      document.getElementById("syncLabel").textContent = useFirebase ? "Cloud Synced" : "Offline Local";
       document.getElementById("cfgFescoRef").value = state.cfg.fescoRef || "";
       document.getElementById("cfgSngplRef").value = state.cfg.sngplRef || "";
       document.getElementById("cfgGhRepo").value = state.cfg.ghRepo || "faisalnadeem7815/my-assistant";
@@ -493,11 +943,10 @@
       document.getElementById("cfgGhToken").value = state.cfg.ghToken || "";
 
       if (state.chats.length === 0) {
-        addChatMsg("bot", "Assalam-o-Alaikum! Main aapka personal assistant hoon.\n\nAap seedha likh kar entry kar sakty hain:\n• FESCO 4500 due 15 Jan\n• SNGPL 2100 due 20 Jan\n• Meeting Sajid 5pm\n• Task Tax return kal\n\nYa Bills tab mein ja kar apne fetched FESCO & SNGPL bills dekh sakty hain.");
+        addChatMsg("bot", "Assalam-o-Alaikum! Main aapka Personal Assistant hoon.\n\nAap natural Urdu/English mein reminders laga sakte hain:\n• \"kal maine Ghazanfar ko 11 bjy call krni hy, 10:55 pr bta dena aur 12 bjy follow-up\"\n• \"meeting Sajid 5pm\"\n• \"bills\" ya \"summary\"");
       }
 
-      if (useFirebase) {
-        // Automated utility bills (grouped structure from fetch_bills.py)
+      if (useFirebase && !appInitialized) {
         db.collection("latest_bills").onSnapshot(snap => {
           state.latestBills = snap.docs
             .map(d => ({ id: d.id, ...d.data() }))
@@ -506,21 +955,36 @@
           renderAll();
         });
 
-        // Manual bills
-        db.collection("bills").orderBy("createdAt", "desc").onSnapshot(snap => {
-          state.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          saveLocal();
-          renderAll();
-        });
-
-        // Tasks & Meetings
         db.collection("tasks").orderBy("createdAt", "desc").onSnapshot(snap => {
           state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           saveLocal();
           renderAll();
         });
       }
+      appInitialized = true;
       renderAll();
+      checkBrowserReminders();
+    }
+
+    // Periodic in-app notification check (every 60s while app is open)
+    setInterval(checkBrowserReminders, 60000);
+    function checkBrowserReminders() {
+      const now = Date.now();
+      state.tasks.forEach(t => {
+        if (t.status === "done") return;
+        if (t.alertAt && !t.alertNotified) {
+          const ms = new Date(t.alertAt).getTime();
+          if (ms && now >= ms && now - ms < 10 * 60000) {
+            t.alertNotified = true;
+            saveLocal();
+            showToast(`Reminder: ${t.title}`);
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("Personal Assistant Reminder", { body: t.title });
+            }
+          }
+        }
+      });
+      renderFollowUps();
     }
 
     // =========================================================================
@@ -529,13 +993,20 @@
     function switchTab(name, btn) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-      btn.classList.add("active");
+      if (btn) btn.classList.add("active");
       document.getElementById(`tab-${name}`).classList.add("active");
       document.getElementById("chatBar").style.display = name === "chat" ? "flex" : "none";
     }
 
+    function setBillFilter(f, btn) {
+      currentBillFilter = f;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderBills();
+    }
+
     // =========================================================================
-    // 6. GITHUB ACTIONS ON-DEMAND TRIGGER & PORTALS
+    // 6. GITHUB ON-DEMAND FETCH & PORTALS
     // =========================================================================
     async function triggerGitHubFetch() {
       const repo = (state.cfg.ghRepo || "").trim();
@@ -545,12 +1016,13 @@
       const btn = document.getElementById("fetchAllBtn");
 
       if (!repo || !workflow || !token) {
-        showToast("Setup tab mein GitHub Repo, Workflow & Token add karen");
+        showToast("Add GitHub Repo, Workflow & Token in Setup");
+        switchTab("settings", document.getElementById("nav-settings"));
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = "⏳ Starting...";
+      btn.textContent = "Starting...";
       statusEl.style.display = "block";
       statusEl.textContent = "Triggering GitHub Actions workflow...";
 
@@ -564,42 +1036,34 @@
           },
           body: JSON.stringify({ ref: "main" })
         });
-
         if (res.status === 204) {
-          statusEl.textContent = "✅ Workflow started! New bills (if any) will appear automatically in ~1 minute.";
+          statusEl.textContent = "Workflow started! New bills will appear automatically in ~1 minute.";
           showToast("Fetch started on GitHub Actions!");
         } else {
-          const errText = await res.text();
-          statusEl.textContent = `❌ GitHub error (${res.status}): Check repo, workflow filename, or token.`;
-          console.error("GitHub dispatch failed:", res.status, errText);
+          statusEl.textContent = `GitHub error (${res.status}): Check repo, workflow filename, or token.`;
         }
       } catch (e) {
-        statusEl.textContent = "❌ Network error while contacting GitHub API.";
-        console.error(e);
+        statusEl.textContent = "Network error while contacting GitHub API.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "🔄 Fetch All Bills";
+        btn.textContent = "Fetch Bills";
       }
     }
 
     function openPortal(provider) {
       if (provider === "FESCO") {
-        const ref = state.cfg.fescoRef.trim();
+        const ref = (state.cfg.fescoRef || "").trim();
         const url = ref
           ? `https://bill.pitc.com.pk/fescobill/general?refno=${encodeURIComponent(ref)}`
           : "https://bill.pitc.com.pk/fescobill";
         if (ref) navigator.clipboard?.writeText(ref).catch(() => {});
         window.open(url, "_blank");
-        showToast(ref ? "Opening FESCO bill..." : "Opening FESCO portal (add Ref in Setup)");
+        showToast(ref ? "Opening FESCO bill..." : "Opening FESCO portal");
       } else {
-        const ref = state.cfg.sngplRef.trim();
-        if (ref) {
-          navigator.clipboard?.writeText(ref).catch(() => {});
-          showToast("SNGPL ID copied! Paste & solve CAPTCHA.");
-        } else {
-          showToast("Opening SNGPL portal (add ID in Setup)");
-        }
+        const ref = (state.cfg.sngplRef || "").trim();
+        if (ref) navigator.clipboard?.writeText(ref).catch(() => {});
         window.open("https://www.sngpl.com.pk/login.jsp?mdids=85", "_blank");
+        showToast(ref ? "SNGPL ID copied!" : "Opening SNGPL portal");
       }
     }
 
@@ -609,7 +1073,7 @@
     }
 
     // =========================================================================
-    // 7. LATEST_BILLS (AUTOMATED GROUPED BILLS) ACTIONS
+    // 7. LATEST_BILLS ACTIONS
     // =========================================================================
     async function toggleLatestBillStatus(id) {
       const item = state.latestBills.find(b => b.id === id);
@@ -618,9 +1082,7 @@
       if (useFirebase) {
         await db.collection("latest_bills").doc(id).update({ status: next });
       } else {
-        item.status = next;
-        saveLocal();
-        renderAll();
+        item.status = next; saveLocal(); renderAll();
       }
       showToast(`${item.label || id} marked as ${next.toUpperCase()}`);
     }
@@ -631,67 +1093,19 @@
     }
 
     // =========================================================================
-    // 8. MANUAL BILLS CRUD
-    // =========================================================================
-    async function saveBill(bill) {
-      bill.createdAt = Date.now();
-      if (useFirebase) {
-        await db.collection("bills").add(bill);
-      } else {
-        bill.id = "b_" + Date.now();
-        state.bills.unshift(bill);
-        saveLocal();
-        renderAll();
-      }
-    }
-
-    async function addBillFromForm() {
-      const provider = document.getElementById("billProvider").value;
-      const month = document.getElementById("billMonth").value.trim() || new Date().toLocaleString("en-US", { month: "short", year: "numeric" });
-      const amount = Number(document.getElementById("billAmount").value || 0);
-      const dueDate = document.getElementById("billDueDate").value || "";
-      if (!amount) { showToast("Please enter amount"); return; }
-
-      await saveBill({ provider, month, amount, dueDate, status: "unpaid" });
-      document.getElementById("billAmount").value = "";
-      showToast(`${provider} manual bill saved!`);
-    }
-
-    async function toggleBillStatus(id) {
-      const item = state.bills.find(b => b.id === id);
-      if (!item) return;
-      const next = item.status === "paid" ? "unpaid" : "paid";
-      if (useFirebase) {
-        await db.collection("bills").doc(id).update({ status: next });
-      } else {
-        item.status = next; saveLocal(); renderAll();
-      }
-      showToast(`Marked as ${next.toUpperCase()}`);
-    }
-
-    async function deleteBill(id) {
-      if (!requirePin("delete this bill")) return;
-      if (useFirebase) {
-        await db.collection("bills").doc(id).delete();
-      } else {
-        state.bills = state.bills.filter(b => b.id !== id);
-        saveLocal(); renderAll();
-      }
-      showToast("Bill deleted");
-    }
-
-    // =========================================================================
-    // 9. TASKS & MEETINGS CRUD
+    // 8. TASKS, FOLLOW-UPS & .ICS CALENDAR ALARM GENERATOR
     // =========================================================================
     async function saveTask(task) {
       task.createdAt = Date.now();
       if (useFirebase) {
-        await db.collection("tasks").add(task);
+        const ref = await db.collection("tasks").add(task);
+        return ref.id;
       } else {
         task.id = "t_" + Date.now();
         state.tasks.unshift(task);
         saveLocal();
         renderAll();
+        return task.id;
       }
     }
 
@@ -699,11 +1113,16 @@
       const type = document.getElementById("taskType").value;
       const title = document.getElementById("taskTitle").value.trim();
       const dueAt = document.getElementById("taskDate").value || "";
+      const alertAt = document.getElementById("taskAlert").value || "";
+      const followUpAt = document.getElementById("taskFollowUp").value || "";
       if (!title) { showToast("Please enter a title"); return; }
 
-      await saveTask({ type, title, dueAt, status: "pending" });
+      await saveTask({ type, title, dueAt, alertAt, followUpAt, status: "pending" });
       document.getElementById("taskTitle").value = "";
-      showToast(`${type === "meeting" ? "Meeting" : "Task"} saved!`);
+      document.getElementById("taskDate").value = "";
+      document.getElementById("taskAlert").value = "";
+      document.getElementById("taskFollowUp").value = "";
+      showToast("Reminder saved!");
     }
 
     async function toggleTaskStatus(id) {
@@ -715,10 +1134,23 @@
       } else {
         item.status = next; saveLocal(); renderAll();
       }
+      showToast(next === "done" ? "Marked as Done!" : "Kept Pending");
+    }
+
+    async function snoozeFollowUp(id) {
+      const item = state.tasks.find(t => t.id === id);
+      if (!item) return;
+      const nextTime = new Date(Date.now() + 60 * 60000).toISOString().slice(0, 16);
+      if (useFirebase) {
+        await db.collection("tasks").doc(id).update({ followUpAt: nextTime });
+      } else {
+        item.followUpAt = nextTime; saveLocal(); renderAll();
+      }
+      showToast("Follow-up snoozed by 1 hour");
     }
 
     async function deleteTask(id) {
-      if (!requirePin("delete this item")) return;
+      if (!requirePin("delete this reminder")) return;
       if (useFirebase) {
         await db.collection("tasks").doc(id).delete();
       } else {
@@ -728,11 +1160,123 @@
       showToast("Deleted");
     }
 
+    function toIcsDate(isoLocal) {
+      if (!isoLocal) return "";
+      const d = new Date(isoLocal);
+      return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    }
+
+    function downloadIcsById(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t || !t.dueAt) { showToast("No date set for calendar export"); return; }
+      const start = toIcsDate(t.dueAt);
+      const end = toIcsDate(new Date(new Date(t.dueAt).getTime() + 30 * 60000).toISOString());
+      const preMins = t.alertAt
+        ? Math.max(1, Math.round((new Date(t.dueAt) - new Date(t.alertAt)) / 60000))
+        : 5;
+
+      let ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//My Personal Assistant//EN",
+        "BEGIN:VEVENT",
+        `UID:${t.id}@personal-assistant`,
+        `DTSTAMP:${toIcsDate(new Date().toISOString())}`,
+        `DTSTART:${start}`,
+        `DTEND:${end}`,
+        `SUMMARY:${t.title.replace(/[\r\n]/g, " ")}`,
+        "BEGIN:VALARM",
+        `TRIGGER:-PT${preMins}M`,
+        "ACTION:DISPLAY",
+        `DESCRIPTION:Reminder: ${t.title}`,
+        "END:VALARM"
+      ];
+      if (t.followUpAt) {
+        const fuMins = Math.round((new Date(t.followUpAt) - new Date(t.dueAt)) / 60000);
+        if (fuMins > 0) {
+          ics.push(
+            "BEGIN:VALARM",
+            `TRIGGER:PT${fuMins}M`,
+            "ACTION:DISPLAY",
+            `DESCRIPTION:Follow-up: Mark '${t.title}' done or keep pending`,
+            "END:VALARM"
+          );
+        }
+      }
+      ics.push("END:VEVENT", "END:VCALENDAR");
+      const blob = new Blob([ics.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `reminder-${t.id}.ics`;
+      a.click();
+      showToast("Calendar alarm (.ics) downloaded!");
+    }
+
     // =========================================================================
-    // 10. CHAT PARSER
+    // 9. SMART CHAT PARSER (Roman Urdu + English Time/Alert/Follow-up)
     // =========================================================================
-    function addChatMsg(sender, text) {
-      state.chats.push({ sender, text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    function formatLocalInput(d) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function parseSmartReminder(raw) {
+      const lower = raw.toLowerCase();
+      const baseDate = new Date();
+      if (/\b(kal|tomorrow)\b/i.test(lower)) baseDate.setDate(baseDate.getDate() + 1);
+
+      const timeMatches = [];
+      const re = /\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|bjy|baje|bj)?\b/gi;
+      let m;
+      while ((m = re.exec(lower)) !== null) {
+        const hrRaw = Number(m[1]);
+        const min = m[2] ? Number(m[2]) : 0;
+        const unit = (m[3] || "").toLowerCase();
+        if (!m[2] && !unit) continue;
+        if (hrRaw > 23 || min > 59) continue;
+        let hr = hrRaw;
+        if (unit === "pm" && hr < 12) hr += 12;
+        if (unit === "am" && hr === 12) hr = 0;
+        if ((unit === "bjy" || unit === "baje" || unit === "bj") && hr >= 1 && hr <= 7 && !/\bsubah|morning\b/i.test(lower)) {
+          hr += 12;
+        }
+        const dt = new Date(baseDate);
+        dt.setHours(hr, min, 0, 0);
+        timeMatches.push(dt);
+      }
+
+      const uniqueTimes = timeMatches.sort((a, b) => a - b);
+      let dueAt = "", alertAt = "", followUpAt = "";
+      if (uniqueTimes.length === 1) {
+        dueAt = formatLocalInput(uniqueTimes[0]);
+      } else if (uniqueTimes.length === 2) {
+        const diff = (uniqueTimes[1] - uniqueTimes[0]) / 60000;
+        if (diff <= 30) {
+          alertAt = formatLocalInput(uniqueTimes[0]);
+          dueAt = formatLocalInput(uniqueTimes[1]);
+        } else {
+          dueAt = formatLocalInput(uniqueTimes[0]);
+          followUpAt = formatLocalInput(uniqueTimes[1]);
+        }
+      } else if (uniqueTimes.length >= 3) {
+        alertAt = formatLocalInput(uniqueTimes[0]);
+        dueAt = formatLocalInput(uniqueTimes[1]);
+        followUpAt = formatLocalInput(uniqueTimes[uniqueTimes.length - 1]);
+      }
+
+      const type = /\b(call|phone|ring)\b/i.test(lower) ? "call"
+                 : /\b(meeting|meet|mulakat)\b/i.test(lower) ? "meeting" : "task";
+
+      return { type, title: raw, dueAt, alertAt, followUpAt };
+    }
+
+    function addChatMsg(sender, text, taskId = "") {
+      state.chats.push({
+        sender,
+        text,
+        taskId,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
       if (state.chats.length > 60) state.chats.shift();
       saveLocal();
       renderChats();
@@ -745,46 +1289,31 @@
       inp.value = "";
       addChatMsg("user", raw);
 
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
+
       const lower = raw.toLowerCase();
-
-      if (lower.includes("fesco") || lower.includes("sngpl")) {
-        const provider = lower.includes("fesco") ? "FESCO" : "SNGPL";
-        const amtMatch = raw.match(/\b(\d{3,6})\b/);
-        if (amtMatch) {
-          const amount = Number(amtMatch[1]);
-          const duePart = raw.match(/due\s+(.+)/i);
-          const month = new Date().toLocaleString("en-US", { month: "short", year: "numeric" });
-          await saveBill({ provider, month, amount, dueDate: duePart ? duePart[1].trim() : "", status: "unpaid" });
-          addChatMsg("bot", `✅ ${provider} bill save ho gaya:\nAmount: Rs. ${amount.toLocaleString()}\nMonth: ${month}\nDue: ${duePart ? duePart[1].trim() : "Not set"}\nStatus: Unpaid`);
-        } else {
-          addChatMsg("bot", `${provider} portal open kar raha hoon. Bill amount save karne k liye likhen: "${provider} 4500 due 15 Jan"`);
-          openPortal(provider);
-        }
-        return;
-      }
-
-      if (lower.includes("meeting") || lower.includes("meet")) {
-        await saveTask({ type: "meeting", title: raw, dueAt: "", status: "pending" });
-        addChatMsg("bot", `📅 Meeting save ho gayi:\n"${raw}"\n\nTasks tab mein isy manage kar sakty hain.`);
-        return;
-      }
-
-      if (lower.includes("status") || lower.includes("summary") || lower.includes("bills")) {
-        const unpaidAuto = state.latestBills.filter(b => b.status === "unpaid");
-        const unpaidManual = state.bills.filter(b => b.status === "unpaid");
+      if (/\b(status|summary|bills|bill)\b/i.test(lower)) {
+        const unpaid = state.latestBills.filter(b => b.status === "unpaid");
         const pending = state.tasks.filter(t => t.status === "pending");
-        const totalAmt = unpaidAuto.reduce((s, b) => s + Number(b.payment?.payableWithinDueDate || 0), 0)
-                       + unpaidManual.reduce((s, b) => s + Number(b.amount || 0), 0);
-        addChatMsg("bot", `📊 Current Summary:\n• Unpaid Bills: ${unpaidAuto.length + unpaidManual.length}\n• Total Unpaid Payable: Rs. ${totalAmt.toLocaleString()}\n• Pending Tasks/Meetings: ${pending.length}`);
+        const totalAmt = unpaid.reduce((s, b) => s + Number(b.payment?.payableWithinDueDate || 0), 0);
+        addChatMsg("bot", `Current Summary:\n• Unpaid Bills: ${unpaid.length} (Rs. ${totalAmt.toLocaleString()})\n• Pending Tasks/Calls/Meetings: ${pending.length}`);
         return;
       }
 
-      await saveTask({ type: "task", title: raw, dueAt: "", status: "pending" });
-      addChatMsg("bot", `🔔 Reminder/Task save ho gaya:\n"${raw}"`);
+      const parsed = parseSmartReminder(raw);
+      const id = await saveTask({ ...parsed, status: "pending" });
+
+      let reply = `Saved as ${parsed.type.toUpperCase()}:\n"${parsed.title}"`;
+      if (parsed.dueAt) reply += `\n• Main Time: ${parsed.dueAt.replace("T", " ")}`;
+      if (parsed.alertAt) reply += `\n• Pre-Alert: ${parsed.alertAt.replace("T", " ")}`;
+      if (parsed.followUpAt) reply += `\n• Follow-up Check: ${parsed.followUpAt.replace("T", " ")}`;
+      addChatMsg("bot", reply, parsed.dueAt ? id : "");
     }
 
     // =========================================================================
-    // 11. SETTINGS & RENDER
+    // 10. SETTINGS & BACKUP
     // =========================================================================
     function saveSettings() {
       state.cfg.fescoRef = document.getElementById("cfgFescoRef").value.trim();
@@ -801,24 +1330,52 @@
       showToast("GitHub sync settings saved!");
     }
 
-    function purgeDataWithPin() {
-      if (!requirePin("clear ALL local data")) return;
-      state.bills = []; state.latestBills = []; state.tasks = []; state.chats = [];
-      saveLocal();
-      renderAll();
-      showToast("All local data cleared");
+    function exportBackupJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `assistant-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast("Backup exported!");
     }
 
+    function purgeDataWithPin() {
+      if (!requirePin("clear local cache")) return;
+      state.latestBills = []; state.tasks = []; state.chats = [];
+      saveLocal(); renderAll();
+      showToast("Local cache cleared");
+    }
+
+    // =========================================================================
+    // 11. RENDER FUNCTIONS
+    // =========================================================================
     function renderChats() {
       const box = document.getElementById("chatBox");
       box.innerHTML = state.chats.map(c => `
         <div class="bubble ${c.sender}">
           ${escapeHtml(c.text)}
-          <div class="bubble-time">${c.time}</div>
+          ${c.taskId ? `<div class="bubble-actions"><button class="btn btn-sm btn-ghost" onclick="downloadIcsById('${escapeHtml(c.taskId)}')">Add to Phone Alarm (.ics)</button></div>` : ""}
+          <div class="bubble-time">${escapeHtml(c.time)}</div>
         </div>
       `).join("");
       const scroller = document.getElementById("mainScroll");
       scroller.scrollTop = scroller.scrollHeight;
+    }
+
+    function renderFollowUps() {
+      const zone = document.getElementById("followUpZone");
+      const now = Date.now();
+      const due = state.tasks.filter(t => t.status === "pending" && t.followUpAt && new Date(t.followUpAt).getTime() <= now);
+      zone.innerHTML = due.map(t => `
+        <div class="followup-card">
+          <div class="followup-title">Follow-up Check-in</div>
+          <div class="followup-text">Kya aap ne yeh complete kar liya hai: <strong>${escapeHtml(t.title)}</strong>?</div>
+          <div class="item-actions">
+            <button class="btn btn-sm btn-success" onclick="toggleTaskStatus('${escapeHtml(t.id)}')">Mark Done</button>
+            <button class="btn btn-sm btn-ghost" onclick="snoozeFollowUp('${escapeHtml(t.id)}')">Keep Pending (1 hr)</button>
+          </div>
+        </div>
+      `).join("");
     }
 
     function renderDetailRow(label, val) {
@@ -826,60 +1383,61 @@
       return `<div class="detail-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(val)}</span></div>`;
     }
 
-    function renderAutoBillCard(b) {
-      const consumer = b.consumer || {};
-      const dates = b.dates || {};
-      const meter = b.meter || {};
-      const payment = b.payment || {};
-      const charges = b.charges || {};
-      const qr = b.qrBreakdown || {};
-      const isFesco = b.provider === "FESCO";
-      const dueAmt = Number(payment.payableWithinDueDate || 0);
-      const afterAmt = Number(payment.payableAfterDueDate || 0);
-      const status = b.status || "unpaid";
+    function renderBills() {
+      const unpaid = state.latestBills.filter(b => b.status === "unpaid");
+      const paid = state.latestBills.filter(b => b.status === "paid");
+      const total = state.latestBills.length;
+      const totalUnpaidAmt = unpaid.reduce((s, b) => s + Number(b.payment?.payableWithinDueDate || 0), 0);
+      const pct = total ? Math.round((paid.length / total) * 100) : 0;
 
-      const consumerHtml = isFesco
-        ? renderDetailRow("Consumer ID", consumer.consumerId) +
-          renderDetailRow("Category", consumer.category) +
-          renderDetailRow("San. Load", consumer.sanLoad)
-        : renderDetailRow("Account ID", consumer.accountId) +
-          renderDetailRow("Meter No", consumer.meterNo) +
-          renderDetailRow("Address", consumer.address);
+      document.getElementById("billTotalUnpaid").textContent = "Rs. " + totalUnpaidAmt.toLocaleString();
+      document.getElementById("billProgressBar").style.width = `${pct}%`;
+      document.getElementById("billProgressText").textContent = `${paid.length} of ${total} bills paid`;
+      document.getElementById("autoBillsCount").textContent = `${total} fetched`;
 
-      const meterHtml = isFesco
-        ? renderDetailRow("Previous", meter.previousReading) +
-          renderDetailRow("Present", meter.presentReading) +
-          renderDetailRow("Units", meter.units)
-        : renderDetailRow("Previous", meter.previousReading) +
-          renderDetailRow("Current", meter.currentReading) +
-          renderDetailRow("Difference", meter.difference) +
-          renderDetailRow("HM3 / Units", meter.gasConsumedHM3) +
-          renderDetailRow("MMBTU", meter.mmbtu) +
-          renderDetailRow("GCV", meter.gcv) +
-          renderDetailRow("Wobbe Index", meter.wobbeIndex) +
-          renderDetailRow("Pres. Factor", meter.presFactor) +
-          renderDetailRow("Temp. Factor", meter.tempFactor);
+      const filtered = state.latestBills.filter(b => {
+        if (currentBillFilter === "all") return true;
+        if (currentBillFilter === "unpaid" || currentBillFilter === "paid") return b.status === currentBillFilter;
+        return b.provider === currentBillFilter;
+      });
 
-      const chargesHtml = isFesco
-        ? renderDetailRow("Electricity", charges.totalElectricityCharges) +
-          renderDetailRow("Subsidies", charges.subsidies) +
-          renderDetailRow("Net Elec.", charges.netElectricityCharges) +
-          renderDetailRow("Taxes", charges.taxes) +
-          renderDetailRow("Current Bill", charges.currentBill) +
-          renderDetailRow("Total FFCA", charges.totalFfca) +
-          renderDetailRow("Arrears", charges.arrears) +
-          renderDetailRow("Grand Total", charges.grandTotal)
-        : renderDetailRow("Gas Charges", charges.gasCharges) +
-          renderDetailRow("Fixed Charges", charges.fixedCharges) +
-          renderDetailRow("Meter Rent", charges.meterRent) +
-          renderDetailRow("GST", charges.gst) +
-          renderDetailRow("Current Bill", charges.currentBill) +
-          renderDetailRow("Arrears", charges.arrears) +
-          renderDetailRow("Total Due", charges.totalAmountDue);
+      const listEl = document.getElementById("autoBillsList");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty">No matching utility bills found.</div>`;
+        return;
+      }
 
-      let qrHtml = "";
-      if (isFesco && (qr.energy || qr.taxes || qr.ffca)) {
-        qrHtml = `
+      listEl.innerHTML = filtered.map(b => {
+        const consumer = b.consumer || {};
+        const dates = b.dates || {};
+        const meter = b.meter || {};
+        const payment = b.payment || {};
+        const charges = b.charges || {};
+        const qr = b.qrBreakdown || {};
+        const isFesco = b.provider === "FESCO";
+        const status = b.status || "unpaid";
+
+        const consumerHtml = isFesco
+          ? renderDetailRow("Consumer ID", consumer.consumerId) + renderDetailRow("Category", consumer.category) + renderDetailRow("San. Load", consumer.sanLoad)
+          : renderDetailRow("Account ID", consumer.accountId) + renderDetailRow("Meter No", consumer.meterNo) + renderDetailRow("Address", consumer.address);
+
+        const meterHtml = isFesco
+          ? renderDetailRow("Previous", meter.previousReading) + renderDetailRow("Present", meter.presentReading) + renderDetailRow("Units", meter.units)
+          : renderDetailRow("Previous", meter.previousReading) + renderDetailRow("Current", meter.currentReading) + renderDetailRow("Difference", meter.difference) +
+            renderDetailRow("HM3 / Units", meter.gasConsumedHM3) + renderDetailRow("MMBTU", meter.mmbtu) + renderDetailRow("GCV", meter.gcv) +
+            renderDetailRow("Wobbe Index", meter.wobbeIndex) + renderDetailRow("Pres. Factor", meter.presFactor) + renderDetailRow("Temp. Factor", meter.tempFactor);
+
+        const chargesHtml = isFesco
+          ? renderDetailRow("Electricity", charges.totalElectricityCharges) + renderDetailRow("Subsidies", charges.subsidies) +
+            renderDetailRow("Net Elec.", charges.netElectricityCharges) + renderDetailRow("Taxes", charges.taxes) +
+            renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Total FFCA", charges.totalFfca) +
+            renderDetailRow("Arrears", charges.arrears) + renderDetailRow("Grand Total", charges.grandTotal)
+          : renderDetailRow("Gas Charges", charges.gasCharges) + renderDetailRow("Fixed Charges", charges.fixedCharges) +
+            renderDetailRow("Meter Rent", charges.meterRent) + renderDetailRow("GST", charges.gst) +
+            renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Arrears", charges.arrears) +
+            renderDetailRow("Total Due", charges.totalAmountDue);
+
+        const qrHtml = (isFesco && (qr.energy || qr.taxes || qr.ffca)) ? `
           <div class="detail-group">
             <div class="detail-group-title">QR Breakdown</div>
             <div class="detail-grid">
@@ -894,128 +1452,85 @@
               ${renderDetailRow("FFCA Energy", qr.ffca?.ffcaEnergy)}
               ${renderDetailRow("FFCA GST", qr.ffca?.ffcaGst)}
             </div>
+          </div>` : "";
+
+        return `
+          <div class="bill-card ${isFesco ? "fesco" : "sngpl"}">
+            <div class="item-top">
+              <div>
+                <div class="item-title">
+                  <span class="badge ${isFesco ? "badge-fesco" : "badge-sngpl"}">${escapeHtml(b.provider)}</span>
+                  ${escapeHtml(b.label || b.meterId || b.id)}
+                </div>
+                <div class="item-amount">Rs. ${Number(payment.payableWithinDueDate || 0).toLocaleString()} <span>After due: Rs. ${Number(payment.payableAfterDueDate || 0).toLocaleString()}</span></div>
+                <div class="item-meta">
+                  ${escapeHtml(dates.billingMonth || "")} • Due: <strong>${escapeHtml(dates.dueDate || "N/A")}</strong> • Units: ${escapeHtml(meter.units || "0")}<br/>
+                  ${escapeHtml(consumer.consumerName || "")}
+                </div>
+              </div>
+              <span class="badge ${status === "paid" ? "badge-paid" : "badge-unpaid"}">${escapeHtml(status)}</span>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-sm ${status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleLatestBillStatus('${escapeHtml(b.id)}')">
+                ${status === "paid" ? "Mark Unpaid" : "Mark Paid"}
+              </button>
+              <button class="btn btn-sm btn-ghost" onclick="copyRef('${escapeHtml(consumer.ref || "")}')">Copy Ref</button>
+              <button class="btn btn-sm btn-ghost" onclick="toggleBillDetails('${escapeHtml(b.id)}')">Details</button>
+            </div>
+            <div class="bill-details" id="details-${escapeHtml(b.id)}">
+              <div class="detail-group">
+                <div class="detail-group-title">Consumer & Dates</div>
+                <div class="detail-grid">
+                  ${consumerHtml}
+                  ${renderDetailRow("Issue Date", dates.issueDate)}
+                  ${renderDetailRow("Reading Date", dates.readingDate)}
+                </div>
+              </div>
+              <div class="detail-group">
+                <div class="detail-group-title">Meter Readings</div>
+                <div class="detail-grid">${meterHtml}</div>
+              </div>
+              <div class="detail-group">
+                <div class="detail-group-title">Charges Breakdown</div>
+                <div class="detail-grid">${chargesHtml}</div>
+              </div>
+              ${qrHtml}
+            </div>
           </div>`;
-      }
-
-      return `
-        <div class="item">
-          <div class="item-top">
-            <div>
-              <div class="item-title">
-                <span class="badge badge-provider">${escapeHtml(b.provider)}</span>
-                ${escapeHtml(b.label || b.meterId || b.id)}
-              </div>
-              <div class="item-amount">Rs. ${dueAmt.toLocaleString()} <span style="font-size:0.75rem;color:var(--muted);font-weight:400;">(After: Rs. ${afterAmt.toLocaleString()})</span></div>
-              <div class="item-meta">
-                ${escapeHtml(dates.billingMonth || "")} • Due: <strong>${escapeHtml(dates.dueDate || "N/A")}</strong> • Units: ${escapeHtml(meter.units || "0")}<br/>
-                ${escapeHtml(consumer.consumerName || "")}
-              </div>
-            </div>
-            <span class="badge ${status === "paid" ? "badge-paid" : "badge-unpaid"}">${escapeHtml(status)}</span>
-          </div>
-
-          <div class="item-actions">
-            <button class="btn btn-sm ${status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleLatestBillStatus('${escapeHtml(b.id)}')">
-              ${status === "paid" ? "Mark Unpaid" : "Mark Paid"}
-            </button>
-            <button class="btn btn-sm btn-ghost" onclick="copyRef('${escapeHtml(consumer.ref || "")}')">Copy Ref</button>
-            <button class="btn btn-sm btn-ghost" onclick="toggleBillDetails('${escapeHtml(b.id)}')">Details ▾</button>
-          </div>
-
-          <div class="bill-details" id="details-${escapeHtml(b.id)}">
-            <div class="detail-group">
-              <div class="detail-group-title">Consumer & Dates</div>
-              <div class="detail-grid">
-                ${consumerHtml}
-                ${renderDetailRow("Issue Date", dates.issueDate)}
-                ${renderDetailRow("Reading Date", dates.readingDate)}
-              </div>
-            </div>
-            <div class="detail-group">
-              <div class="detail-group-title">Meter Readings</div>
-              <div class="detail-grid">${meterHtml}</div>
-            </div>
-            <div class="detail-group">
-              <div class="detail-group-title">Charges Breakdown</div>
-              <div class="detail-grid">${chargesHtml}</div>
-            </div>
-            ${qrHtml}
-          </div>
-        </div>
-      `;
+      }).join("");
     }
 
     function renderAll() {
-      // Combine automated + manual counts
       const unpaidAuto = state.latestBills.filter(b => b.status === "unpaid");
-      const paidAuto = state.latestBills.filter(b => b.status === "paid");
-      const unpaidManual = state.bills.filter(b => b.status === "unpaid");
-      const paidManual = state.bills.filter(b => b.status === "paid");
-
-      const totalUnpaidAmt = unpaidAuto.reduce((s, b) => s + Number(b.payment?.payableWithinDueDate || 0), 0)
-                           + unpaidManual.reduce((s, b) => s + Number(b.amount || 0), 0);
-
-      document.getElementById("statUnpaid").textContent = unpaidAuto.length + unpaidManual.length;
-      document.getElementById("statTasks").textContent = state.tasks.filter(t => t.type === "task" && t.status === "pending").length;
+      document.getElementById("statUnpaid").textContent = unpaidAuto.length;
+      document.getElementById("statTasks").textContent = state.tasks.filter(t => t.type !== "meeting" && t.status === "pending").length;
       document.getElementById("statMeetings").textContent = state.tasks.filter(t => t.type === "meeting" && t.status === "pending").length;
 
-      document.getElementById("billTotalUnpaid").textContent = "Rs. " + totalUnpaidAmt.toLocaleString();
-      document.getElementById("billCountUnpaid").textContent = unpaidAuto.length + unpaidManual.length;
-      document.getElementById("billCountPaid").textContent = paidAuto.length + paidManual.length;
+      renderBills();
+      renderFollowUps();
 
-      // Render Automated Utility Bills
-      document.getElementById("autoBillsCount").textContent = `${state.latestBills.length} bill(s)`;
-      const autoList = document.getElementById("autoBillsList");
-      if (!state.latestBills.length) {
-        autoList.innerHTML = `<div class="empty">No fetched utility bills found in Firestore yet.</div>`;
-      } else {
-        autoList.innerHTML = state.latestBills.map(renderAutoBillCard).join("");
-      }
-
-      // Render Manual Bills
-      const manualCard = document.getElementById("manualBillsCard");
-      const bList = document.getElementById("billsList");
-      if (!state.bills.length) {
-        manualCard.style.display = "none";
-      } else {
-        manualCard.style.display = "block";
-        bList.innerHTML = state.bills.map(b => `
-          <div class="item">
-            <div class="item-top">
-              <div>
-                <div class="item-title">${escapeHtml(b.provider)} — Rs. ${Number(b.amount).toLocaleString()}</div>
-                <div class="item-meta">${escapeHtml(b.month)} • Due: ${escapeHtml(b.dueDate || "Not set")}</div>
-              </div>
-              <span class="badge ${b.status === "paid" ? "badge-paid" : "badge-unpaid"}">${escapeHtml(b.status)}</span>
-            </div>
-            <div class="item-actions">
-              <button class="btn btn-sm ${b.status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleBillStatus('${escapeHtml(b.id)}')">
-                ${b.status === "paid" ? "Mark Unpaid" : "Mark Paid"}
-              </button>
-              <button class="btn btn-sm btn-danger" onclick="deleteBill('${escapeHtml(b.id)}')">Delete</button>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      // Render Tasks
       const tList = document.getElementById("tasksList");
       if (!state.tasks.length) {
-        tList.innerHTML = `<div class="empty">No tasks or meetings yet.</div>`;
+        tList.innerHTML = `<div class="empty">No tasks, calls, or meetings yet.</div>`;
       } else {
         tList.innerHTML = state.tasks.map(t => `
           <div class="item">
             <div class="item-top">
               <div>
-                <div class="item-title" style="${t.status === "done" ? "text-decoration:line-through;opacity:0.6" : ""}">${escapeHtml(t.title)}</div>
-                <div class="item-meta">${t.dueAt ? escapeHtml(t.dueAt.replace("T", " ")) : "No specific date"}</div>
+                <div class="item-title" style="${t.status === "done" ? "text-decoration:line-through;opacity:0.55" : ""}">${escapeHtml(t.title)}</div>
+                <div class="item-meta">
+                  ${t.dueAt ? "Due: " + escapeHtml(t.dueAt.replace("T", " ")) : "No date set"}
+                  ${t.alertAt ? " • Alert: " + escapeHtml(t.alertAt.replace("T", " ")) : ""}
+                  ${t.followUpAt ? " • Follow-up: " + escapeHtml(t.followUpAt.replace("T", " ")) : ""}
+                </div>
               </div>
-              <span class="badge ${t.type === "meeting" ? "badge-meeting" : "badge-task"}">${escapeHtml(t.type)}</span>
+              <span class="badge ${t.type === "meeting" ? "badge-meeting" : t.type === "call" ? "badge-call" : "badge-task"}">${escapeHtml(t.type)}</span>
             </div>
             <div class="item-actions">
               <button class="btn btn-sm ${t.status === "done" ? "btn-ghost" : "btn-success"}" onclick="toggleTaskStatus('${escapeHtml(t.id)}')">
                 ${t.status === "done" ? "Reopen" : "Mark Done"}
               </button>
+              ${t.dueAt ? `<button class="btn btn-sm btn-ghost" onclick="downloadIcsById('${escapeHtml(t.id)}')">Alarm (.ics)</button>` : ""}
               <button class="btn btn-sm btn-danger" onclick="deleteTask('${escapeHtml(t.id)}')">Delete</button>
             </div>
           </div>
@@ -1028,6 +1543,7 @@
     document.getElementById("pinInput").addEventListener("keypress", e => {
       if (e.key === "Enter") unlockApp();
     });
+    initLockScreen();
   </script>
 </body>
 </html>

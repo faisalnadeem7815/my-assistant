@@ -31,10 +31,10 @@ if not firebase_admin._apps:
 db = firestore.client()
 
 METERS = [
-   # {"id": "fesco_1", "provider": "FESCO", "label": "FESCO #1", "ref": "09131430478309"},
-   # {"id": "fesco_2", "provider": "FESCO", "label": "FESCO #2", "ref": "09131430480118"},
-     {"id": "sngpl_1", "provider": "SNGPL", "label": "SNGPL #1", "ref": "36301519942"},
-   # {"id": "sngpl_2", "provider": "SNGPL", "label": "SNGPL #2", "ref": "12457710841"},
+    {"id": "Fesco-09131430478309", "provider": "FESCO", "label": "Fesco-09131430478309", "ref": "09131430478309"},
+    {"id": "Fesco-09131430480118", "provider": "FESCO", "label": "Fesco-09131430480118", "ref": "09131430480118"},
+    {"id": "Sngpl-36301519942",    "provider": "SNGPL", "label": "Sngpl-36301519942",    "ref": "36301519942"},
+    {"id": "Sngpl-12457710841",    "provider": "SNGPL", "label": "Sngpl-12457710841",    "ref": "12457710841"},
 ]
 
 def create_driver():
@@ -423,6 +423,23 @@ def fetch_sngpl(driver, meter):
         except Exception as e:
             log(f"[{meter['label']}] Attempt {attempt+1} error: {e}")
     return None
+def save_bill_if_new(db, collection_name, meter_id, data):
+    raw_month = data.get("billingMonth", "").strip().upper()
+    month_slug = re.sub(r"[^A-Z0-9]+", "_", raw_month).strip("_")
+
+    if not month_slug:
+        print(f"WARNING: billingMonth missing for {meter_id}, skipping save.")
+        return
+
+    doc_id = f"{meter_id}_{month_slug}"
+    doc_ref = db.collection(collection_name).document(doc_id)
+
+    if doc_ref.get().exists:
+        print(f"SKIPPED: {doc_id} already exists in Firestore (no overwrite).")
+        return
+
+    doc_ref.set(data)
+    print(f"SUCCESS: Saved NEW bill {doc_id} to Firestore!")
 def main():
     log("Starting Chrome driver...")
     driver = create_driver()
@@ -431,8 +448,7 @@ def main():
             log(f"--- Fetching {m['label']} ({m['ref']}) ---")
             result = fetch_fesco(driver, m) if m["provider"] == "FESCO" else fetch_sngpl(driver, m)
             if result:
-                db.collection("latest_bills").document(m["id"]).set(result)
-                log(f"SUCCESS: Saved {m['label']} to Firestore!")
+                save_bill_if_new(db, "latest_bills", m["id"], result)
             else:
                 log(f"FAILED: Could not fetch {m['label']}.")
     finally:

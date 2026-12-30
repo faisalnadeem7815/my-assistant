@@ -48,6 +48,7 @@
       transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-block { width: 100%; }
     .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 8px; }
     .btn-success { background: var(--success); }
@@ -88,19 +89,19 @@
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 12px; text-align: center;
     }
-    .stat-card .val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
-    .stat-card .lbl { font-size: 0.75rem; color: var(--muted); }
+    .stat-card .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .stat-card .lbl { font-size: 0.72rem; color: var(--muted); }
 
     /* Quick Actions */
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px;
     }
-    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .card-header h3 { font-size: 0.98rem; }
     .quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* Lists */
+    /* Lists & Bill Breakdown */
     .item-list { display: flex; flex-direction: column; gap: 10px; }
     .item {
       background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
@@ -108,15 +109,29 @@
     }
     .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .item-title { font-weight: 600; font-size: 0.95rem; }
-    .item-meta { font-size: 0.8rem; color: var(--muted); }
+    .item-amount { font-weight: 700; font-size: 1.05rem; color: #38bdf8; margin-top: 2px; }
+    .item-meta { font-size: 0.79rem; color: var(--muted); line-height: 1.35; }
     .badge {
-      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-transform: uppercase;
+      font-size: 0.7rem; font-weight: 700; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; white-space: nowrap;
     }
     .badge-unpaid { background: rgba(239,68,68,0.2); color: #fca5a5; }
     .badge-paid { background: rgba(16,185,129,0.2); color: #6ee7b7; }
     .badge-meeting { background: rgba(59,130,246,0.2); color: #93c5fd; }
     .badge-task { background: rgba(245,158,11,0.2); color: #fcd34d; }
-    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge-provider { background: rgba(148,163,184,0.18); color: #cbd5e1; margin-right: 4px; }
+    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .bill-details {
+      display: none; border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px;
+      font-size: 0.8rem; flex-direction: column; gap: 10px;
+    }
+    .bill-details.open { display: flex; }
+    .detail-group { background: rgba(30,41,59,0.65); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+    .detail-group-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; color: #38bdf8; font-weight: 700; margin-bottom: 5px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 6px; font-size: 0.78rem; }
+    .detail-row span:first-child { color: var(--muted); }
+    .detail-row span:last-child { font-weight: 600; text-align: right; }
 
     /* Chat */
     .chat-box { display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
@@ -149,9 +164,11 @@
       position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
       background: #0ea5e9; color: #fff; padding: 10px 18px; border-radius: 99px;
       font-size: 0.85rem; font-weight: 600; z-index: 10000; display: none;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4); text-align: center; max-width: 90%;
     }
     .empty { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 20px 10px; }
+    details summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; color: var(--muted); list-style: none; }
+    details[open] summary { margin-bottom: 12px; color: var(--text); }
   </style>
 </head>
 <body>
@@ -210,42 +227,74 @@
 
       <!-- BILLS TAB -->
       <section id="tab-bills" class="panel">
+        <!-- Summary Cards -->
+        <div class="summary-grid">
+          <div class="stat-card">
+            <div class="lbl">Unpaid Payable</div>
+            <div class="val" id="billTotalUnpaid" style="color:#fca5a5;">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Unpaid Count</div>
+            <div class="val" id="billCountUnpaid">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="lbl">Paid Count</div>
+            <div class="val" id="billCountPaid" style="color:#6ee7b7;">0</div>
+          </div>
+        </div>
+
+        <!-- On-Demand Sync & Portals -->
         <div class="card">
           <div class="card-header">
-            <h3>Portal Quick Check</h3>
+            <h3>Utility Sync & Portals</h3>
+            <button class="btn btn-sm" id="fetchAllBtn" onclick="triggerGitHubFetch()">🔄 Fetch All Bills</button>
           </div>
+          <div id="fetchStatus" style="font-size:0.78rem; color:var(--muted); margin-bottom:10px; display:none;"></div>
           <div class="quick-row">
             <button class="btn btn-warning btn-sm" onclick="openPortal('FESCO')">⚡ Open FESCO</button>
-            <button class="btn btn-sm" onclick="openPortal('SNGPL')">🔥 Copy & Open SNGPL</button>
+            <button class="btn btn-ghost btn-sm" onclick="openPortal('SNGPL')">🔥 Copy & Open SNGPL</button>
           </div>
         </div>
 
+        <!-- Automated Utility Bills (latest_bills from Firestore) -->
         <div class="card">
-          <div class="card-header"><h3>Add / Update Bill</h3></div>
-          <div class="form-group">
-            <label>Provider</label>
-            <select id="billProvider">
-              <option value="FESCO">FESCO (Electricity)</option>
-              <option value="SNGPL">SNGPL (Gas)</option>
-            </select>
+          <div class="card-header">
+            <h3>Fetched Utility Bills</h3>
+            <span class="item-meta" id="autoBillsCount">0 meters</span>
           </div>
-          <div class="form-group">
-            <label>Bill Month (e.g., Dec 2026)</label>
-            <input type="text" id="billMonth" placeholder="Dec 2026" />
-          </div>
-          <div class="form-group">
-            <label>Amount (PKR)</label>
-            <input type="number" id="billAmount" placeholder="4500" />
-          </div>
-          <div class="form-group">
-            <label>Due Date</label>
-            <input type="date" id="billDueDate" />
-          </div>
-          <button class="btn btn-block" onclick="addBillFromForm()">Save Bill</button>
+          <div class="item-list" id="autoBillsList"></div>
         </div>
 
+        <!-- Manual Bill Entry (Collapsible) -->
         <div class="card">
-          <div class="card-header"><h3>Saved Bills</h3></div>
+          <details>
+            <summary>➕ Add Manual Bill Entry</summary>
+            <div class="form-group">
+              <label>Provider</label>
+              <select id="billProvider">
+                <option value="FESCO">FESCO (Electricity)</option>
+                <option value="SNGPL">SNGPL (Gas)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Bill Month (e.g., Dec 2026)</label>
+              <input type="text" id="billMonth" placeholder="Dec 2026" />
+            </div>
+            <div class="form-group">
+              <label>Amount (PKR)</label>
+              <input type="number" id="billAmount" placeholder="4500" />
+            </div>
+            <div class="form-group">
+              <label>Due Date</label>
+              <input type="date" id="billDueDate" />
+            </div>
+            <button class="btn btn-block" onclick="addBillFromForm()">Save Manual Bill</button>
+          </details>
+        </div>
+
+        <!-- Saved Manual Bills -->
+        <div class="card" id="manualBillsCard" style="display:none;">
+          <div class="card-header"><h3>Manual Bills</h3></div>
           <div class="item-list" id="billsList"></div>
         </div>
       </section>
@@ -281,14 +330,34 @@
       <!-- SETTINGS TAB -->
       <section id="tab-settings" class="panel">
         <div class="card">
+          <div class="card-header"><h3>GitHub On-Demand Sync (Optional)</h3></div>
+          <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+            Stored only on this device (localStorage) to trigger your GitHub Actions workflow from the Bills tab.
+          </p>
+          <div class="form-group">
+            <label>Repo (owner/repo)</label>
+            <input type="text" id="cfgGhRepo" placeholder="faisalnadeem7815/my-assistant" />
+          </div>
+          <div class="form-group">
+            <label>Workflow File Name (in .github/workflows/)</label>
+            <input type="text" id="cfgGhWorkflow" placeholder="fetch_bills.yml" />
+          </div>
+          <div class="form-group">
+            <label>GitHub Personal Access Token (Actions: write)</label>
+            <input type="password" id="cfgGhToken" placeholder="github_pat_..." />
+          </div>
+          <button class="btn btn-block" onclick="saveGitHubSettings()">Save Sync Settings</button>
+        </div>
+
+        <div class="card">
           <div class="card-header"><h3>Utility Numbers (For 1-Tap Check)</h3></div>
           <div class="form-group">
             <label>FESCO 14-Digit Reference No.</label>
-            <input type="text" id="cfgFescoRef" placeholder="e.g., 14132112345678" />
+            <input type="text" id="cfgFescoRef" placeholder="e.g., 09131430478309" />
           </div>
           <div class="form-group">
             <label>SNGPL Consumer / Account ID</label>
-            <input type="text" id="cfgSngplRef" placeholder="e.g., 12345678901" />
+            <input type="text" id="cfgSngplRef" placeholder="e.g., 36301519942" />
           </div>
           <button class="btn btn-block" onclick="saveSettings()">Save Utility Numbers</button>
         </div>
@@ -318,19 +387,19 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIGURATION (Yahan apna Firebase config aur PIN update karen)
+    // 1. CONFIGURATION
     // =========================================================================
-    const APP_PIN = "1961"; // Apni marzi ka 4-digit PIN yahan rakhen (screen par show nahi hoga)
+    const APP_PIN = "1961";
 
     const firebaseConfig = {
-  apiKey: "AIzaSyDVzcwphAAehZpcEfV-nwmFGJhJvm8rrDo",
-  authDomain: "faisal-personal-assistant.firebaseapp.com",
-  projectId: "faisal-personal-assistant",
-  storageBucket: "faisal-personal-assistant.firebasestorage.app",
-  messagingSenderId: "300965184153",
-  appId: "1:300965184153:web:716ebef6af2483bc7c2e08",
-  measurementId: "G-NWS6Y9BV3E"
-};
+      apiKey: "AIzaSyDVzcwphAAehZpcEfV-nwmFGJhJvm8rrDo",
+      authDomain: "faisal-personal-assistant.firebaseapp.com",
+      projectId: "faisal-personal-assistant",
+      storageBucket: "faisal-personal-assistant.firebasestorage.app",
+      messagingSenderId: "300965184153",
+      appId: "1:300965184153:web:716ebef6af2483bc7c2e08",
+      measurementId: "G-NWS6Y9BV3E"
+    };
 
     let db = null;
     let useFirebase = false;
@@ -351,6 +420,7 @@
     // =========================================================================
     const LS_KEYS = {
       bills: "pa_bills_v1",
+      latestBills: "pa_latest_bills_v1",
       tasks: "pa_tasks_v1",
       chats: "pa_chats_v1",
       cfg: "pa_cfg_v1"
@@ -358,13 +428,15 @@
 
     let state = {
       bills: JSON.parse(localStorage.getItem(LS_KEYS.bills) || "[]"),
+      latestBills: JSON.parse(localStorage.getItem(LS_KEYS.latestBills) || "[]"),
       tasks: JSON.parse(localStorage.getItem(LS_KEYS.tasks) || "[]"),
       chats: JSON.parse(localStorage.getItem(LS_KEYS.chats) || "[]"),
-      cfg: JSON.parse(localStorage.getItem(LS_KEYS.cfg) || '{"fescoRef":"","sngplRef":""}')
+      cfg: JSON.parse(localStorage.getItem(LS_KEYS.cfg) || '{"fescoRef":"","sngplRef":"","ghRepo":"faisalnadeem7815/my-assistant","ghWorkflow":"fetch_bills.yml","ghToken":""}')
     };
 
     function saveLocal() {
       localStorage.setItem(LS_KEYS.bills, JSON.stringify(state.bills));
+      localStorage.setItem(LS_KEYS.latestBills, JSON.stringify(state.latestBills));
       localStorage.setItem(LS_KEYS.tasks, JSON.stringify(state.tasks));
       localStorage.setItem(LS_KEYS.chats, JSON.stringify(state.chats));
       localStorage.setItem(LS_KEYS.cfg, JSON.stringify(state.cfg));
@@ -375,6 +447,10 @@
       t.textContent = msg;
       t.style.display = "block";
       setTimeout(() => { t.style.display = "none"; }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
     // =========================================================================
@@ -406,25 +482,42 @@
     }
 
     // =========================================================================
-    // 4. FIREBASE SYNC (If Configured)
+    // 4. FIREBASE SYNC
     // =========================================================================
     function initApp() {
       document.getElementById("syncDot").className = useFirebase ? "status-dot" : "status-dot offline";
       document.getElementById("cfgFescoRef").value = state.cfg.fescoRef || "";
       document.getElementById("cfgSngplRef").value = state.cfg.sngplRef || "";
+      document.getElementById("cfgGhRepo").value = state.cfg.ghRepo || "faisalnadeem7815/my-assistant";
+      document.getElementById("cfgGhWorkflow").value = state.cfg.ghWorkflow || "fetch_bills.yml";
+      document.getElementById("cfgGhToken").value = state.cfg.ghToken || "";
 
       if (state.chats.length === 0) {
-        addChatMsg("bot", "Assalam-o-Alaikum! Main aapka personal assistant hoon.\n\nAap seedha likh kar entry kar sakty hain:\n• FESCO 4500 due 15 Jan\n• SNGPL 2100 due 20 Jan\n• Meeting Sajid 5pm\n• Task Tax return kal\n\nYa upar buttons sy seedha FESCO/SNGPL bill check karen.");
+        addChatMsg("bot", "Assalam-o-Alaikum! Main aapka personal assistant hoon.\n\nAap seedha likh kar entry kar sakty hain:\n• FESCO 4500 due 15 Jan\n• SNGPL 2100 due 20 Jan\n• Meeting Sajid 5pm\n• Task Tax return kal\n\nYa Bills tab mein ja kar apne fetched FESCO & SNGPL bills dekh sakty hain.");
       }
 
       if (useFirebase) {
+        // Automated utility bills (grouped structure from fetch_bills.py)
+        db.collection("latest_bills").onSnapshot(snap => {
+          state.latestBills = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.fetchedAt || "").localeCompare(a.fetchedAt || ""));
+          saveLocal();
+          renderAll();
+        });
+
+        // Manual bills
         db.collection("bills").orderBy("createdAt", "desc").onSnapshot(snap => {
           state.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          saveLocal(); renderAll();
+          saveLocal();
+          renderAll();
         });
+
+        // Tasks & Meetings
         db.collection("tasks").orderBy("createdAt", "desc").onSnapshot(snap => {
           state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          saveLocal(); renderAll();
+          saveLocal();
+          renderAll();
         });
       }
       renderAll();
@@ -442,8 +535,53 @@
     }
 
     // =========================================================================
-    // 6. SMART PORTAL CHECK (FESCO & SNGPL)
+    // 6. GITHUB ACTIONS ON-DEMAND TRIGGER & PORTALS
     // =========================================================================
+    async function triggerGitHubFetch() {
+      const repo = (state.cfg.ghRepo || "").trim();
+      const workflow = (state.cfg.ghWorkflow || "").trim();
+      const token = (state.cfg.ghToken || "").trim();
+      const statusEl = document.getElementById("fetchStatus");
+      const btn = document.getElementById("fetchAllBtn");
+
+      if (!repo || !workflow || !token) {
+        showToast("Setup tab mein GitHub Repo, Workflow & Token add karen");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "⏳ Starting...";
+      statusEl.style.display = "block";
+      statusEl.textContent = "Triggering GitHub Actions workflow...";
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ref: "main" })
+        });
+
+        if (res.status === 204) {
+          statusEl.textContent = "✅ Workflow started! New bills (if any) will appear automatically in ~1 minute.";
+          showToast("Fetch started on GitHub Actions!");
+        } else {
+          const errText = await res.text();
+          statusEl.textContent = `❌ GitHub error (${res.status}): Check repo, workflow filename, or token.`;
+          console.error("GitHub dispatch failed:", res.status, errText);
+        }
+      } catch (e) {
+        statusEl.textContent = "❌ Network error while contacting GitHub API.";
+        console.error(e);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🔄 Fetch All Bills";
+      }
+    }
+
     function openPortal(provider) {
       if (provider === "FESCO") {
         const ref = state.cfg.fescoRef.trim();
@@ -465,8 +603,35 @@
       }
     }
 
+    function copyRef(ref) {
+      if (!ref) return;
+      navigator.clipboard?.writeText(ref).then(() => showToast(`Copied: ${ref}`)).catch(() => showToast(ref));
+    }
+
     // =========================================================================
-    // 7. BILLS CRUD
+    // 7. LATEST_BILLS (AUTOMATED GROUPED BILLS) ACTIONS
+    // =========================================================================
+    async function toggleLatestBillStatus(id) {
+      const item = state.latestBills.find(b => b.id === id);
+      if (!item) return;
+      const next = item.status === "paid" ? "unpaid" : "paid";
+      if (useFirebase) {
+        await db.collection("latest_bills").doc(id).update({ status: next });
+      } else {
+        item.status = next;
+        saveLocal();
+        renderAll();
+      }
+      showToast(`${item.label || id} marked as ${next.toUpperCase()}`);
+    }
+
+    function toggleBillDetails(id) {
+      const el = document.getElementById(`details-${id}`);
+      if (el) el.classList.toggle("open");
+    }
+
+    // =========================================================================
+    // 8. MANUAL BILLS CRUD
     // =========================================================================
     async function saveBill(bill) {
       bill.createdAt = Date.now();
@@ -485,12 +650,11 @@
       const month = document.getElementById("billMonth").value.trim() || new Date().toLocaleString("en-US", { month: "short", year: "numeric" });
       const amount = Number(document.getElementById("billAmount").value || 0);
       const dueDate = document.getElementById("billDueDate").value || "";
-
       if (!amount) { showToast("Please enter amount"); return; }
 
       await saveBill({ provider, month, amount, dueDate, status: "unpaid" });
       document.getElementById("billAmount").value = "";
-      showToast(`${provider} bill saved!`);
+      showToast(`${provider} manual bill saved!`);
     }
 
     async function toggleBillStatus(id) {
@@ -517,7 +681,7 @@
     }
 
     // =========================================================================
-    // 8. TASKS & MEETINGS CRUD
+    // 9. TASKS & MEETINGS CRUD
     // =========================================================================
     async function saveTask(task) {
       task.createdAt = Date.now();
@@ -565,7 +729,7 @@
     }
 
     // =========================================================================
-    // 9. CHAT PARSER (Simple Natural Language Commands)
+    // 10. CHAT PARSER
     // =========================================================================
     function addChatMsg(sender, text) {
       state.chats.push({ sender, text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
@@ -583,7 +747,6 @@
 
       const lower = raw.toLowerCase();
 
-      // 1) Detect Bill Entry (e.g., "fesco 4500 due 15 jan" or "sngpl 2100")
       if (lower.includes("fesco") || lower.includes("sngpl")) {
         const provider = lower.includes("fesco") ? "FESCO" : "SNGPL";
         const amtMatch = raw.match(/\b(\d{3,6})\b/);
@@ -591,13 +754,7 @@
           const amount = Number(amtMatch[1]);
           const duePart = raw.match(/due\s+(.+)/i);
           const month = new Date().toLocaleString("en-US", { month: "short", year: "numeric" });
-          await saveBill({
-            provider,
-            month,
-            amount,
-            dueDate: duePart ? duePart[1].trim() : "",
-            status: "unpaid"
-          });
+          await saveBill({ provider, month, amount, dueDate: duePart ? duePart[1].trim() : "", status: "unpaid" });
           addChatMsg("bot", `✅ ${provider} bill save ho gaya:\nAmount: Rs. ${amount.toLocaleString()}\nMonth: ${month}\nDue: ${duePart ? duePart[1].trim() : "Not set"}\nStatus: Unpaid`);
         } else {
           addChatMsg("bot", `${provider} portal open kar raha hoon. Bill amount save karne k liye likhen: "${provider} 4500 due 15 Jan"`);
@@ -606,29 +763,28 @@
         return;
       }
 
-      // 2) Detect Meeting
       if (lower.includes("meeting") || lower.includes("meet")) {
         await saveTask({ type: "meeting", title: raw, dueAt: "", status: "pending" });
         addChatMsg("bot", `📅 Meeting save ho gayi:\n"${raw}"\n\nTasks tab mein isy manage kar sakty hain.`);
         return;
       }
 
-      // 3) Detect Summary Request
       if (lower.includes("status") || lower.includes("summary") || lower.includes("bills")) {
-        const unpaid = state.bills.filter(b => b.status === "unpaid");
+        const unpaidAuto = state.latestBills.filter(b => b.status === "unpaid");
+        const unpaidManual = state.bills.filter(b => b.status === "unpaid");
         const pending = state.tasks.filter(t => t.status === "pending");
-        const msg = `📊 Current Summary:\n• Unpaid Bills: ${unpaid.length}\n• Pending Tasks/Meetings: ${pending.length}`;
-        addChatMsg("bot", msg);
+        const totalAmt = unpaidAuto.reduce((s, b) => s + Number(b.payment?.payableWithinDueDate || 0), 0)
+                       + unpaidManual.reduce((s, b) => s + Number(b.amount || 0), 0);
+        addChatMsg("bot", `📊 Current Summary:\n• Unpaid Bills: ${unpaidAuto.length + unpaidManual.length}\n• Total Unpaid Payable: Rs. ${totalAmt.toLocaleString()}\n• Pending Tasks/Meetings: ${pending.length}`);
         return;
       }
 
-      // 4) Default: Save as Task / Reminder
       await saveTask({ type: "task", title: raw, dueAt: "", status: "pending" });
       addChatMsg("bot", `🔔 Reminder/Task save ho gaya:\n"${raw}"`);
     }
 
     // =========================================================================
-    // 10. SETTINGS & RENDER
+    // 11. SETTINGS & RENDER
     // =========================================================================
     function saveSettings() {
       state.cfg.fescoRef = document.getElementById("cfgFescoRef").value.trim();
@@ -637,9 +793,17 @@
       showToast("Utility numbers saved!");
     }
 
+    function saveGitHubSettings() {
+      state.cfg.ghRepo = document.getElementById("cfgGhRepo").value.trim();
+      state.cfg.ghWorkflow = document.getElementById("cfgGhWorkflow").value.trim();
+      state.cfg.ghToken = document.getElementById("cfgGhToken").value.trim();
+      saveLocal();
+      showToast("GitHub sync settings saved!");
+    }
+
     function purgeDataWithPin() {
       if (!requirePin("clear ALL local data")) return;
-      state.bills = []; state.tasks = []; state.chats = [];
+      state.bills = []; state.latestBills = []; state.tasks = []; state.chats = [];
       saveLocal();
       renderAll();
       showToast("All local data cleared");
@@ -649,7 +813,7 @@
       const box = document.getElementById("chatBox");
       box.innerHTML = state.chats.map(c => `
         <div class="bubble ${c.sender}">
-          ${c.text.replace(/</g, "&lt;")}
+          ${escapeHtml(c.text)}
           <div class="bubble-time">${c.time}</div>
         </div>
       `).join("");
@@ -657,37 +821,184 @@
       scroller.scrollTop = scroller.scrollHeight;
     }
 
+    function renderDetailRow(label, val) {
+      if (val === undefined || val === null || val === "") return "";
+      return `<div class="detail-row"><span>${escapeHtml(label)}</span><span>${escapeHtml(val)}</span></div>`;
+    }
+
+    function renderAutoBillCard(b) {
+      const consumer = b.consumer || {};
+      const dates = b.dates || {};
+      const meter = b.meter || {};
+      const payment = b.payment || {};
+      const charges = b.charges || {};
+      const qr = b.qrBreakdown || {};
+      const isFesco = b.provider === "FESCO";
+      const dueAmt = Number(payment.payableWithinDueDate || 0);
+      const afterAmt = Number(payment.payableAfterDueDate || 0);
+      const status = b.status || "unpaid";
+
+      const consumerHtml = isFesco
+        ? renderDetailRow("Consumer ID", consumer.consumerId) +
+          renderDetailRow("Category", consumer.category) +
+          renderDetailRow("San. Load", consumer.sanLoad)
+        : renderDetailRow("Account ID", consumer.accountId) +
+          renderDetailRow("Meter No", consumer.meterNo) +
+          renderDetailRow("Address", consumer.address);
+
+      const meterHtml = isFesco
+        ? renderDetailRow("Previous", meter.previousReading) +
+          renderDetailRow("Present", meter.presentReading) +
+          renderDetailRow("Units", meter.units)
+        : renderDetailRow("Previous", meter.previousReading) +
+          renderDetailRow("Current", meter.currentReading) +
+          renderDetailRow("Difference", meter.difference) +
+          renderDetailRow("HM3 / Units", meter.gasConsumedHM3) +
+          renderDetailRow("MMBTU", meter.mmbtu) +
+          renderDetailRow("GCV", meter.gcv) +
+          renderDetailRow("Wobbe Index", meter.wobbeIndex) +
+          renderDetailRow("Pres. Factor", meter.presFactor) +
+          renderDetailRow("Temp. Factor", meter.tempFactor);
+
+      const chargesHtml = isFesco
+        ? renderDetailRow("Electricity", charges.totalElectricityCharges) +
+          renderDetailRow("Subsidies", charges.subsidies) +
+          renderDetailRow("Net Elec.", charges.netElectricityCharges) +
+          renderDetailRow("Taxes", charges.taxes) +
+          renderDetailRow("Current Bill", charges.currentBill) +
+          renderDetailRow("Total FFCA", charges.totalFfca) +
+          renderDetailRow("Arrears", charges.arrears) +
+          renderDetailRow("Grand Total", charges.grandTotal)
+        : renderDetailRow("Gas Charges", charges.gasCharges) +
+          renderDetailRow("Fixed Charges", charges.fixedCharges) +
+          renderDetailRow("Meter Rent", charges.meterRent) +
+          renderDetailRow("GST", charges.gst) +
+          renderDetailRow("Current Bill", charges.currentBill) +
+          renderDetailRow("Arrears", charges.arrears) +
+          renderDetailRow("Total Due", charges.totalAmountDue);
+
+      let qrHtml = "";
+      if (isFesco && (qr.energy || qr.taxes || qr.ffca)) {
+        qrHtml = `
+          <div class="detail-group">
+            <div class="detail-group-title">QR Breakdown</div>
+            <div class="detail-grid">
+              ${renderDetailRow("Energy Total", qr.energy?.energyTotal)}
+              ${renderDetailRow("Variable", qr.energy?.variableCharges)}
+              ${renderDetailRow("FC Surcharge", qr.energy?.fcSurcharge)}
+              ${renderDetailRow("QTA", qr.energy?.qta)}
+              ${renderDetailRow("Taxes Total", qr.taxes?.taxesTotal)}
+              ${renderDetailRow("GST", qr.taxes?.gst)}
+              ${renderDetailRow("Elec. Duty", qr.taxes?.electricityDuty)}
+              ${renderDetailRow("FFCA Total", qr.ffca?.ffcaTotal)}
+              ${renderDetailRow("FFCA Energy", qr.ffca?.ffcaEnergy)}
+              ${renderDetailRow("FFCA GST", qr.ffca?.ffcaGst)}
+            </div>
+          </div>`;
+      }
+
+      return `
+        <div class="item">
+          <div class="item-top">
+            <div>
+              <div class="item-title">
+                <span class="badge badge-provider">${escapeHtml(b.provider)}</span>
+                ${escapeHtml(b.label || b.meterId || b.id)}
+              </div>
+              <div class="item-amount">Rs. ${dueAmt.toLocaleString()} <span style="font-size:0.75rem;color:var(--muted);font-weight:400;">(After: Rs. ${afterAmt.toLocaleString()})</span></div>
+              <div class="item-meta">
+                ${escapeHtml(dates.billingMonth || "")} • Due: <strong>${escapeHtml(dates.dueDate || "N/A")}</strong> • Units: ${escapeHtml(meter.units || "0")}<br/>
+                ${escapeHtml(consumer.consumerName || "")}
+              </div>
+            </div>
+            <span class="badge ${status === "paid" ? "badge-paid" : "badge-unpaid"}">${escapeHtml(status)}</span>
+          </div>
+
+          <div class="item-actions">
+            <button class="btn btn-sm ${status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleLatestBillStatus('${escapeHtml(b.id)}')">
+              ${status === "paid" ? "Mark Unpaid" : "Mark Paid"}
+            </button>
+            <button class="btn btn-sm btn-ghost" onclick="copyRef('${escapeHtml(consumer.ref || "")}')">Copy Ref</button>
+            <button class="btn btn-sm btn-ghost" onclick="toggleBillDetails('${escapeHtml(b.id)}')">Details ▾</button>
+          </div>
+
+          <div class="bill-details" id="details-${escapeHtml(b.id)}">
+            <div class="detail-group">
+              <div class="detail-group-title">Consumer & Dates</div>
+              <div class="detail-grid">
+                ${consumerHtml}
+                ${renderDetailRow("Issue Date", dates.issueDate)}
+                ${renderDetailRow("Reading Date", dates.readingDate)}
+              </div>
+            </div>
+            <div class="detail-group">
+              <div class="detail-group-title">Meter Readings</div>
+              <div class="detail-grid">${meterHtml}</div>
+            </div>
+            <div class="detail-group">
+              <div class="detail-group-title">Charges Breakdown</div>
+              <div class="detail-grid">${chargesHtml}</div>
+            </div>
+            ${qrHtml}
+          </div>
+        </div>
+      `;
+    }
+
     function renderAll() {
-      // Stats
-      document.getElementById("statUnpaid").textContent = state.bills.filter(b => b.status === "unpaid").length;
+      // Combine automated + manual counts
+      const unpaidAuto = state.latestBills.filter(b => b.status === "unpaid");
+      const paidAuto = state.latestBills.filter(b => b.status === "paid");
+      const unpaidManual = state.bills.filter(b => b.status === "unpaid");
+      const paidManual = state.bills.filter(b => b.status === "paid");
+
+      const totalUnpaidAmt = unpaidAuto.reduce((s, b) => s + Number(b.payment?.payableWithinDueDate || 0), 0)
+                           + unpaidManual.reduce((s, b) => s + Number(b.amount || 0), 0);
+
+      document.getElementById("statUnpaid").textContent = unpaidAuto.length + unpaidManual.length;
       document.getElementById("statTasks").textContent = state.tasks.filter(t => t.type === "task" && t.status === "pending").length;
       document.getElementById("statMeetings").textContent = state.tasks.filter(t => t.type === "meeting" && t.status === "pending").length;
 
-      // Bills
+      document.getElementById("billTotalUnpaid").textContent = "Rs. " + totalUnpaidAmt.toLocaleString();
+      document.getElementById("billCountUnpaid").textContent = unpaidAuto.length + unpaidManual.length;
+      document.getElementById("billCountPaid").textContent = paidAuto.length + paidManual.length;
+
+      // Render Automated Utility Bills
+      document.getElementById("autoBillsCount").textContent = `${state.latestBills.length} bill(s)`;
+      const autoList = document.getElementById("autoBillsList");
+      if (!state.latestBills.length) {
+        autoList.innerHTML = `<div class="empty">No fetched utility bills found in Firestore yet.</div>`;
+      } else {
+        autoList.innerHTML = state.latestBills.map(renderAutoBillCard).join("");
+      }
+
+      // Render Manual Bills
+      const manualCard = document.getElementById("manualBillsCard");
       const bList = document.getElementById("billsList");
       if (!state.bills.length) {
-        bList.innerHTML = `<div class="empty">No bills saved yet. Use Chat or the form above.</div>`;
+        manualCard.style.display = "none";
       } else {
+        manualCard.style.display = "block";
         bList.innerHTML = state.bills.map(b => `
           <div class="item">
             <div class="item-top">
               <div>
-                <div class="item-title">${b.provider} — Rs. ${Number(b.amount).toLocaleString()}</div>
-                <div class="item-meta">${b.month} • Due: ${b.dueDate || "Not set"}</div>
+                <div class="item-title">${escapeHtml(b.provider)} — Rs. ${Number(b.amount).toLocaleString()}</div>
+                <div class="item-meta">${escapeHtml(b.month)} • Due: ${escapeHtml(b.dueDate || "Not set")}</div>
               </div>
-              <span class="badge ${b.status === "paid" ? "badge-paid" : "badge-unpaid"}">${b.status}</span>
+              <span class="badge ${b.status === "paid" ? "badge-paid" : "badge-unpaid"}">${escapeHtml(b.status)}</span>
             </div>
             <div class="item-actions">
-              <button class="btn btn-sm ${b.status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleBillStatus('${b.id}')">
+              <button class="btn btn-sm ${b.status === "paid" ? "btn-ghost" : "btn-success"}" onclick="toggleBillStatus('${escapeHtml(b.id)}')">
                 ${b.status === "paid" ? "Mark Unpaid" : "Mark Paid"}
               </button>
-              <button class="btn btn-sm btn-danger" onclick="deleteBill('${b.id}')">Delete</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteBill('${escapeHtml(b.id)}')">Delete</button>
             </div>
           </div>
         `).join("");
       }
 
-      // Tasks
+      // Render Tasks
       const tList = document.getElementById("tasksList");
       if (!state.tasks.length) {
         tList.innerHTML = `<div class="empty">No tasks or meetings yet.</div>`;
@@ -696,16 +1007,16 @@
           <div class="item">
             <div class="item-top">
               <div>
-                <div class="item-title" style="${t.status === "done" ? "text-decoration:line-through;opacity:0.6" : ""}">${t.title.replace(/</g, "&lt;")}</div>
-                <div class="item-meta">${t.dueAt ? t.dueAt.replace("T", " ") : "No specific date"}</div>
+                <div class="item-title" style="${t.status === "done" ? "text-decoration:line-through;opacity:0.6" : ""}">${escapeHtml(t.title)}</div>
+                <div class="item-meta">${t.dueAt ? escapeHtml(t.dueAt.replace("T", " ")) : "No specific date"}</div>
               </div>
-              <span class="badge ${t.type === "meeting" ? "badge-meeting" : "badge-task"}">${t.type}</span>
+              <span class="badge ${t.type === "meeting" ? "badge-meeting" : "badge-task"}">${escapeHtml(t.type)}</span>
             </div>
             <div class="item-actions">
-              <button class="btn btn-sm ${t.status === "done" ? "btn-ghost" : "btn-success"}" onclick="toggleTaskStatus('${t.id}')">
+              <button class="btn btn-sm ${t.status === "done" ? "btn-ghost" : "btn-success"}" onclick="toggleTaskStatus('${escapeHtml(t.id)}')">
                 ${t.status === "done" ? "Reopen" : "Mark Done"}
               </button>
-              <button class="btn btn-sm btn-danger" onclick="deleteTask('${t.id}')">Delete</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteTask('${escapeHtml(t.id)}')">Delete</button>
             </div>
           </div>
         `).join("");

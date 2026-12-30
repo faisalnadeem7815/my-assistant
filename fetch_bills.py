@@ -188,7 +188,7 @@ def parse_sngpl_bill(text, ref):
         "status": "unpaid",
         "details": {
             "gasCharges": find_first([r"Gas\s*Charges[^\d]*([\d,.]+)"], text),
-            "prevBillAdjustment": find_first([r"Prev(?:ious)?\s*Bill\s*Adjustment[^\d]*([\d,.-]+)"], text),
+            "prevBillAdjustment": find_first([r"Prev(?:ious)?\s*Bill\s*Adjustment[^\d-]*([\d,.-]+)"], text) or "0.00",
             "meterRent": find_first([r"Meter\s*Rent[^\d]*([\d,.]+)"], text),
             "fixedCharges": find_first([r"Fixed\s*Charges[^\d]*([\d,.]+)"], text),
             "gst": find_first([r"GST[^\d]*([\d,.]+)"], text),
@@ -199,7 +199,6 @@ def parse_sngpl_bill(text, ref):
             "latePaymentSurcharge": find_first([r"Late\s*Payment\s*Surcharge[^\d]*([\d,.]+)"], text),
             "totalAmountDue": find_first([r"Total\s*Amount\s*Due[^\d]*([\d,.]+)"], text),
         },
-        "rawSnippet": text[:1500],
     }
 def parse_fesco_details_qr(qr_text):
     """Parse FESCO Charges QR into only the required detailed fields."""

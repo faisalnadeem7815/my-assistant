@@ -85,7 +85,6 @@ def parse_raast_qr(qr_data):
     return info
 
 def parse_fesco_bill(text, ref, qr_data=""):
-    qr_info = parse_raast_qr(qr_data)
     name_val = find_first([
         r"NAME\s*&\s*ADDRESS\s*(?:نام\s*و\s*پتہ\s*)?\n?([^\n]+)",
         r"(Arshad\s+Bibi[^\n]+)"
@@ -101,10 +100,28 @@ def parse_fesco_bill(text, ref, qr_data=""):
     if not bill_month and issue_date:
         bill_month = " ".join(issue_date.split()[-2:])
 
+    category = find_first([
+        r"CATEGORY\s*(?:کیٹیگری|ٹیرف)?\s*:?\s*([A-Z]-\d[a-zA-Z0-9()/\-]*)",
+        r"TARIFF\s*:?\s*([A-Z]-\d[a-zA-Z0-9()/\-]*)",
+        r"\b(A-1[a-zA-Z0-9()/\-]*|A-2[a-zA-Z0-9()/\-]*|B-\d[a-zA-Z0-9()/\-]*)\b"
+    ], text).strip()
+
+    total_elec = to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)", r"Electricity Charges[^\d]*([\d,]+)"], text))
+    subsidies = to_int(find_first([r"Subsidies[^\d]*([\d,]+)"], text))
+    net_elec = to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)", r"Net Charges[^\d]*([\d,]+)"], text))
+    current_bill = to_int(find_first([r"Current Bill[^\d]*([\d,]+)"], text))
+    taxes = to_int(find_first([r"Total Taxes[^\d]*([\d,]+)", r"\bTaxes\b[^\d]*([\d,]+)"], text))
+
+    # Sanity fixes if FESCO table layout caused a wrong small number match
+    if total_elec and subsidies and (net_elec == 0 or abs(net_elec - (total_elec - subsidies)) > 5):
+        net_elec = total_elec - subsidies
+    if current_bill and net_elec and (taxes == 0 or abs(taxes - (current_bill - net_elec)) > 10):
+        taxes = current_bill - net_elec
+
     return {
         "provider": "FESCO",
         "ref": ref,
-        "category": find_first([r"CATEGORY[^\nA-Za-z0-9]*([A-Z0-9\-/ ]{2,25})"], text).strip(),
+        "category": category,
         "sanLoad": find_first([r"SAN(?:CTIONED)?\s*LOAD[^\d]*([\d.]+)"], text),
         "consumerId": find_first([r"CONSUMER ID[^\d]*(\d{8,14})"], text),
         "consumerName": name_val,
@@ -115,25 +132,21 @@ def parse_fesco_bill(text, ref, qr_data=""):
         "readingDate": find_first([r"READING\s+DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})"], text),
         "issueDate": issue_date,
         "dueDate": find_first([r"DUE DATE[^\d]*(\d{1,2}\s+[A-Z]{3}\s+\d{2})", r"(\d{1,2}\s+[A-Z]{3}\s+\d{2})\s+PAYABLE"], text),
-        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"], text)) or qr_info["amount"],
+        "payableWithinDueDate": to_int(find_first([r"PAYABLE WITHIN\s+DUE DATE[^\d]*([\d,]+)", r"Grand Total[^\d]*([\d,]+)"], text)),
         "payableAfterDueDate": to_int(find_first([r"Till\s+\d{2}-[A-Z]{3}-\d{2}\s*([\d,]+)", r"PAYABLE\s+AFTER DUE\s+DATE[^\d]*([\d,]+)"], text)),
         "status": "unpaid",
-        "qrRaw": qr_data,
-        "qrAmount": qr_info["amount"],
-        "qrIban": qr_info["iban"],
         "details": {
-            "totalElectricityCharges": to_int(find_first([r"Total Electricity Charges[^\d]*([\d,]+)", r"Electricity Charges[^\d]*([\d,]+)"], text)),
-            "subsidies": to_int(find_first([r"Subsidies[^\d]*([\d,]+)"], text)),
-            "netElectricityCharges": to_int(find_first([r"Net Electricity Charges[^\d]*([\d,]+)", r"Net Charges[^\d]*([\d,]+)"], text)),
-            "taxes": to_int(find_first([r"Taxes[^\d]*([\d,]+)"], text)),
-            "currentBill": to_int(find_first([r"Current Bill[^\d]*([\d,]+)"], text)),
+            "totalElectricityCharges": total_elec,
+            "subsidies": subsidies,
+            "netElectricityCharges": net_elec,
+            "taxes": taxes,
+            "currentBill": current_bill,
             "arrears": to_int(find_first([r"Arrears[^\d]*([\d,]+)"], text)),
             "installment": to_int(find_first([r"Installment[^\d]*([\d,]+)"], text)),
             "adjustments": to_int(find_first([r"Adjustments?[^\d]*([\d,]+)"], text)),
             "totalFfca": to_int(find_first([r"Total FFCA[^\d]*([\d,]+)"], text)),
             "grandTotal": to_int(find_first([r"Grand Total[^\d]*([\d,]+)"], text)),
         },
-        "rawSnippet": text[:1500],
     }
 
 def parse_sngpl_bill(text, ref):
@@ -187,26 +200,18 @@ def parse_sngpl_bill(text, ref):
         "rawSnippet": text[:1500],
     }
 def parse_fesco_details_qr(qr_text):
-    """Parse FESCO Charges/Consumer Details QR into structured fields."""
+    """Parse FESCO Charges QR into only the required detailed fields."""
     if not qr_text or "CONSUMER DETAILS" not in qr_text.upper():
         return {}
 
-    # Split main vs FFCA section so ED/GST don't collide
     parts = re.split(r"FFCA\s*DETAILS", qr_text, flags=re.IGNORECASE, maxsplit=1)
     main_part = parts[0]
     ffca_part = parts[1] if len(parts) > 1 else ""
 
     return {
-        "oldRef": find_first([r"OLD\s*REF\s*:?\s*(\d+)"], main_part),
-        "consumerId": find_first([r"CONSUMER\s*ID\s*:?\s*(\d+)"], main_part),
-        "division": find_first([r"DIVISION\s*NAME\s*:?\s*([^\n]+)"], main_part).strip(),
-        "subdivision": find_first([r"SUBDIVISION\s*NAME\s*:?\s*([^\n]+)"], main_part).strip(),
-        "connectionDate": find_first([r"CONN(?:ECTION)?\s*DATE\s*:?\s*([\d-]+)"], main_part),
-        "sanctionedLoad": find_first([r"SAN(?:CTIONED)?\s*LOAD\s*:?\s*([\d.]+)"], main_part),
         "energyTotal": find_first([r"ENERGY\s*DETAILS\s*[=:]?\s*([\d,.]+)"], main_part),
         "units": find_first([r"UNITS\s*:?\s*(\d+)"], main_part),
         "variableCharges": find_first([r"VARIABLE\s*CH(?:A)?RG(?:ES)?\s*:?\s*([\d,.]+)"], main_part),
-        "fixedCharges": find_first([r"FIXED\s*CH(?:A)?RG(?:ES)?\s*:?\s*([\d,.]+)"], main_part),
         "meterRent": find_first([r"METER\s*RENT\s*:?\s*([\d,.]+)"], main_part),
         "serviceRent": find_first([r"SERVICE\s*RENT\s*:?\s*([\d,.]+)"], main_part),
         "fcSurcharge": find_first([r"F\.?C\.?\s*SUR(?:CHARGE)?\s*:?\s*([\d,.]+)"], main_part),
@@ -340,8 +345,8 @@ def fetch_fesco(driver, meter):
                 qr_res = decode_qr_from_page(driver)
                 log(f"[{meter['label']}] QRs found={len(qr_res['all'])} | details={qr_res['details'][:100] if qr_res['details'] else 'NONE'} | payment={qr_res['payment'][:60] if qr_res['payment'] else 'NONE'}")
                 data = parse_fesco_bill(body_text, ref, qr_res["payment"])
-                data["qrDetailsRaw"] = qr_res["details"]
-                data["qrAll"] = qr_res["all"]
+               # data["qrDetailsRaw"] = qr_res["details"]
+               # data["qrAll"] = qr_res["all"]
                 data["qrBreakdown"] = parse_fesco_details_qr(qr_res["details"])
                 data["meterId"] = meter["id"]
                 data["label"] = meter["label"]

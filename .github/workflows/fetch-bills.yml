@@ -2,8 +2,8 @@ name: Auto Fetch Utility Bills
 
 on:
   schedule:
-    # Rozana subah 9:00 AM PKT (04:00 AM UTC) chalega
-    - cron: '0 4 * * *'
+    # Mahine mein sirf 17 aur 20 tareekh ko subah 9:00 AM PKT (04:00 AM UTC) chalega
+    - cron: '0 4 17,20 * *'
   workflow_dispatch: # Manual "Run workflow" button enable
 
 jobs:

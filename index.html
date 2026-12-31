@@ -700,19 +700,6 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><h3>Saved Utility References</h3></div>
-          <div class="form-group">
-            <label>FESCO 14-Digit Reference No.</label>
-            <input type="text" id="cfgFescoRef" placeholder="09131430478309" />
-          </div>
-          <div class="form-group">
-            <label>SNGPL Consumer / Account ID</label>
-            <input type="text" id="cfgSngplRef" placeholder="36301519942" />
-          </div>
-          <button class="btn btn-block" onclick="saveSettings()">Save Utility Numbers</button>
-        </div>
-
-        <div class="card">
           <div class="card-header"><h3>Data & Maintenance</h3></div>
           <div class="quick-row">
             <button class="btn btn-sm btn-ghost" onclick="exportBackupJson()">Export Backup</button>
@@ -937,8 +924,6 @@
     function initApp() {
       document.getElementById("syncDot").className = useFirebase ? "status-dot" : "status-dot offline";
       document.getElementById("syncLabel").textContent = useFirebase ? "Cloud Synced" : "Offline Local";
-      document.getElementById("cfgFescoRef").value = state.cfg.fescoRef || "";
-      document.getElementById("cfgSngplRef").value = state.cfg.sngplRef || "";
       document.getElementById("cfgGhRepo").value = state.cfg.ghRepo || "faisalnadeem7815/my-assistant";
       document.getElementById("cfgGhWorkflow").value = state.cfg.ghWorkflow || "fetch_bills.yml";
       document.getElementById("cfgGhToken").value = state.cfg.ghToken || "";
@@ -1316,13 +1301,7 @@
     // =========================================================================
     // 10. SETTINGS & BACKUP
     // =========================================================================
-    function saveSettings() {
-      state.cfg.fescoRef = document.getElementById("cfgFescoRef").value.trim();
-      state.cfg.sngplRef = document.getElementById("cfgSngplRef").value.trim();
-      saveLocal();
-      showToast("Utility numbers saved!");
-    }
-
+    
     function saveGitHubSettings() {
       state.cfg.ghRepo = document.getElementById("cfgGhRepo").value.trim();
       state.cfg.ghWorkflow = document.getElementById("cfgGhWorkflow").value.trim();

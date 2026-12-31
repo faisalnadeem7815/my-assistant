@@ -692,7 +692,7 @@
           </div>
           <div class="form-group">
             <label>Workflow File Name (in .github/workflows/)</label>
-            <input type="text" id="cfgGhWorkflow" placeholder="fetch_bills.yml" />
+            <input type="text" id="cfgGhWorkflow" placeholder="fetch-bills.yml" />
           </div>
           <div class="form-group">
             <label>GitHub Personal Access Token (Actions: write)</label>
@@ -790,7 +790,7 @@
       latestBills: JSON.parse(localStorage.getItem(LS_KEYS.latestBills) || "[]"),
       tasks: JSON.parse(localStorage.getItem(LS_KEYS.tasks) || "[]"),
       chats: JSON.parse(localStorage.getItem(LS_KEYS.chats) || "[]"),
-      cfg: JSON.parse(localStorage.getItem(LS_KEYS.cfg) || '{"fescoRef":"","sngplRef":"","ghRepo":"faisalnadeem7815/my-assistant","ghWorkflow":"fetch_bills.yml","ghToken":""}')
+      cfg: JSON.parse(localStorage.getItem(LS_KEYS.cfg) || '{"fescoRef":"","sngplRef":"","ghRepo":"faisalnadeem7815/my-assistant","ghWorkflow":"fetch-bills.yml","ghToken":""}')
     };
 
     function getAppPin() {
@@ -927,7 +927,7 @@
       document.getElementById("syncDot").className = useFirebase ? "status-dot" : "status-dot offline";
       document.getElementById("syncLabel").textContent = useFirebase ? "Cloud Synced" : "Offline Local";
       document.getElementById("cfgGhRepo").value = state.cfg.ghRepo || "faisalnadeem7815/my-assistant";
-      document.getElementById("cfgGhWorkflow").value = state.cfg.ghWorkflow || "fetch_bills.yml";
+      document.getElementById("cfgGhWorkflow").value = state.cfg.ghWorkflow || "fetch-bills.yml";
       document.getElementById("cfgGhToken").value = state.cfg.ghToken || "";
 
       if (state.chats.length === 0) {

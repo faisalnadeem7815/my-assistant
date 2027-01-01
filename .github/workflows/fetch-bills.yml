@@ -2,10 +2,21 @@ name: Auto Fetch Utility Bills
 
 on:
   schedule:
-    # Mahine mein sirf 17 aur 20 tareekh ko subah 9:00 AM PKT (04:00 AM UTC) chalega
-    - cron: '0 4 17,20 * *'
-  workflow_dispatch: # Manual "Run workflow" button enable
-
+    - cron: '0 5 17,20 * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'scheduled or search'
+        required: false
+        default: 'scheduled'
+      bill_type:
+        description: 'fesco or sngpl'
+        required: false
+        default: ''
+      ref_no:
+        description: 'Reference or Consumer Number'
+        required: false
+        default: ''
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -31,4 +42,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FETCH_MODE: ${{ github.event.inputs.mode || 'scheduled' }}
+          SEARCH_TYPE: ${{ github.event.inputs.bill_type || '' }}
+          SEARCH_REF: ${{ github.event.inputs.ref_no || '' }}
         run: python fetch_bills.py

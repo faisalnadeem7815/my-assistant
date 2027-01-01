@@ -584,12 +584,29 @@
         <!-- Due Follow-up Check-in Cards -->
         <div id="followUpZone" style="display:flex; flex-direction:column; gap:8px;"></div>
 
-        <div class="quick-row">
-          <button class="btn btn-ghost btn-sm" onclick="switchTab('bills', document.getElementById('nav-bills'))">View Bills</button>
-          <button class="btn btn-ghost btn-sm" onclick="openPortal('FESCO')">Open FESCO Portal</button>
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">My Bills</div>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">Saved FESCO &amp; SNGPL bills</div>
+          </div>
+          <button class="btn btn-sm" onclick="switchTab('bills', document.getElementById('nav-bills'))">Open</button>
         </div>
 
-        <div class="chat-box" id="chatBox"></div>
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">Search Any Bill</div>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">View-only FESCO or SNGPL check</div>
+          </div>
+          <button class="btn btn-sm btn-ghost" onclick="openSearchBillView()">Check</button>
+        </div>
+
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div>
+            <div style="font-weight:700; font-size:0.95rem;">Bill Comparison</div>
+            <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">6M / 12M / All-Time by meter</div>
+          </div>
+          <button class="btn btn-sm btn-ghost" onclick="openHistoryView()">Compare</button>
+        </div>
       </section>
 
       <!-- 2. BILLS TAB (100% Automated latest_bills) -->
@@ -710,12 +727,6 @@
         </div>
       </section>
     </main>
-
-    <!-- Chat Input Bar -->
-    <div class="chat-input-bar" id="chatBar">
-      <input type="text" id="chatInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendChat()" />
-      <button class="btn" onclick="sendChat()">Send</button>
-    </div>
 
     <!-- Bottom Navigation -->
     <nav class="bottom-nav">

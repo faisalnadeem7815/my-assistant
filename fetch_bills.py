@@ -1,4 +1,6 @@
 import os
+import sys
+from datetime import datetime
 import re
 import json
 import time
@@ -438,11 +440,35 @@ def main():
     log("Starting Chrome driver...")
     driver = create_driver()
     try:
+        if os.getenv("FETCH_MODE") == "search":
+            b_type = (os.getenv("SEARCH_TYPE") or "").upper().strip()
+            ref_no = (os.getenv("SEARCH_REF") or "").replace(" ", "").strip()
+            m_temp = {"id": f"search_{ref_no}", "provider": b_type, "ref": ref_no, "label": f"{b_type} {ref_no}"}
+            result = fetch_fesco(driver, m_temp) if b_type == "FESCO" else fetch_sngpl(driver, m_temp)
+            if result:
+                db.collection("temp_search").document("latest").set({
+                    **result,
+                    "provider": b_type,
+                    "refNo": ref_no,
+                    "viewOnly": True,
+                    "searchedAt": firestore.SERVER_TIMESTAMP,
+                })
+                log(f"Search saved for {b_type} {ref_no}")
+            else:
+                log(f"Search FAILED for {b_type} {ref_no}")
+            return
         for m in METERS:
             log(f"--- Fetching {m['label']} ({m['ref']}) ---")
             result = fetch_fesco(driver, m) if m["provider"] == "FESCO" else fetch_sngpl(driver, m)
             if result:
                 save_bill_if_new(db, "latest_bills", m["id"], result)
+                month_key = datetime.utcnow().strftime("%Y-%m")
+                db.collection("bill_history").document(f"{m['id']}_{month_key}").set({
+                    **result,
+                    "meterId": m["id"],
+                    "monthKey": month_key,
+                    "savedAt": firestore.SERVER_TIMESTAMP,
+                }, merge=True)
             else:
                 log(f"FAILED: Could not fetch {m['label']}.")
     finally:

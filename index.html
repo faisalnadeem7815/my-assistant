@@ -1467,7 +1467,8 @@
           ? renderDetailRow("Electricity", charges.totalElectricityCharges) + renderDetailRow("Subsidies", charges.subsidies) +
             renderDetailRow("Net Elec.", charges.netElectricityCharges) + renderDetailRow("Taxes", charges.taxes) +
             renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Total FFCA", charges.totalFfca) +
-            renderDetailRow("Arrears", charges.arrears) + renderDetailRow("Grand Total", charges.grandTotal)
+            renderDetailRow("Arrears", charges.arrears) + renderDetailRow("Installment", charges.installment) +
+            renderDetailRow("Adjustments", charges.adjustments) + renderDetailRow("Grand Total", charges.grandTotal)
           : renderDetailRow("Gas Charges", charges.gasCharges) + renderDetailRow("Fixed Charges", charges.fixedCharges) +
             renderDetailRow("Meter Rent", charges.meterRent) + renderDetailRow("GST", charges.gst) +
             renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Arrears", charges.arrears) +
@@ -1689,7 +1690,8 @@
           ? renderDetailRow("Electricity", charges.totalElectricityCharges) + renderDetailRow("Subsidies", charges.subsidies) +
             renderDetailRow("Net Elec.", charges.netElectricityCharges) + renderDetailRow("Taxes", charges.taxes) +
             renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Total FFCA", charges.totalFfca) +
-            renderDetailRow("Arrears", charges.arrears) + renderDetailRow("Grand Total", charges.grandTotal)
+            renderDetailRow("Arrears", charges.arrears) + renderDetailRow("Installment", charges.installment) +
+            renderDetailRow("Adjustments", charges.adjustments) + renderDetailRow("Grand Total", charges.grandTotal)
           : renderDetailRow("Gas Charges", charges.gasCharges) + renderDetailRow("Fixed Charges", charges.fixedCharges) +
             renderDetailRow("Meter Rent", charges.meterRent) + renderDetailRow("GST", charges.gst) +
             renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Arrears", charges.arrears) +

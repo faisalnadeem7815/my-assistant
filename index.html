@@ -1657,6 +1657,7 @@
     }
 
     // Listen for View-Only Search Result
+    // Listen for View-Only Search Result (Full Details matching My Bills)
     if (useFirebase && db) {
       db.collection("temp_search").doc("latest").onSnapshot(doc => {
         if (!doc.exists) return;
@@ -1665,20 +1666,61 @@
         const resultEl = document.getElementById("searchBillResult");
         if (!resultEl) return;
         if (statusEl) statusEl.style.display = "none";
-        const isFesco = b.provider === "FESCO";
-        const payment = b.payment || {};
+
+        const consumer = b.consumer || {};
         const dates = b.dates || {};
         const meter = b.meter || {};
-        const consumer = b.consumer || {};
+        const payment = b.payment || {};
+        const charges = b.charges || {};
+        const qr = b.qrBreakdown || {};
+        const isFesco = b.provider === "FESCO";
+
+        const consumerHtml = isFesco
+          ? renderDetailRow("Consumer ID", consumer.consumerId) + renderDetailRow("Category", consumer.category) + renderDetailRow("San. Load", consumer.sanLoad)
+          : renderDetailRow("Account ID", consumer.accountId) + renderDetailRow("Meter No", consumer.meterNo) + renderDetailRow("Address", consumer.address);
+
+        const meterHtml = isFesco
+          ? renderDetailRow("Previous", meter.previousReading) + renderDetailRow("Present", meter.presentReading) + renderDetailRow("Units", meter.units)
+          : renderDetailRow("Previous", meter.previousReading) + renderDetailRow("Current", meter.currentReading) + renderDetailRow("Difference", meter.difference) +
+            renderDetailRow("HM3 / Units", meter.gasConsumedHM3) + renderDetailRow("MMBTU", meter.mmbtu) + renderDetailRow("GCV", meter.gcv) +
+            renderDetailRow("Wobbe Index", meter.wobbeIndex) + renderDetailRow("Pres. Factor", meter.presFactor) + renderDetailRow("Temp. Factor", meter.tempFactor);
+
+        const chargesHtml = isFesco
+          ? renderDetailRow("Electricity", charges.totalElectricityCharges) + renderDetailRow("Subsidies", charges.subsidies) +
+            renderDetailRow("Net Elec.", charges.netElectricityCharges) + renderDetailRow("Taxes", charges.taxes) +
+            renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Total FFCA", charges.totalFfca) +
+            renderDetailRow("Arrears", charges.arrears) + renderDetailRow("Grand Total", charges.grandTotal)
+          : renderDetailRow("Gas Charges", charges.gasCharges) + renderDetailRow("Fixed Charges", charges.fixedCharges) +
+            renderDetailRow("Meter Rent", charges.meterRent) + renderDetailRow("GST", charges.gst) +
+            renderDetailRow("Current Bill", charges.currentBill) + renderDetailRow("Arrears", charges.arrears) +
+            renderDetailRow("Total Due", charges.totalAmountDue);
+
+        const qrHtml = (isFesco && (qr.energy || qr.taxes || qr.ffca)) ? `
+          <div class="detail-group">
+            <div class="detail-group-title">QR Breakdown</div>
+            <div class="detail-grid">
+              ${renderDetailRow("Energy Total", qr.energy?.energyTotal)}
+              ${renderDetailRow("Variable", qr.energy?.variableCharges)}
+              ${renderDetailRow("FC Surcharge", qr.energy?.fcSurcharge)}
+              ${renderDetailRow("QTA", qr.energy?.qta)}
+              ${renderDetailRow("Taxes Total", qr.taxes?.taxesTotal)}
+              ${renderDetailRow("GST", qr.taxes?.gst)}
+              ${renderDetailRow("Elec. Duty", qr.taxes?.electricityDuty)}
+              ${renderDetailRow("FFCA Total", qr.ffca?.ffcaTotal)}
+              ${renderDetailRow("FFCA Energy", qr.ffca?.ffcaEnergy)}
+              ${renderDetailRow("FFCA GST", qr.ffca?.ffcaGst)}
+            </div>
+          </div>` : "";
+
         resultEl.innerHTML = `
           <div class="bill-card ${isFesco ? "fesco" : "sngpl"}">
             <div class="item-top">
               <div>
                 <div class="item-title">
                   <span class="badge ${isFesco ? "badge-fesco" : "badge-sngpl"}">${escapeHtml(b.provider || "")}</span>
-                  ${escapeHtml(b.refNo || "")}
+                  ${escapeHtml(b.refNo || consumer.ref || "")}
                 </div>
-                <div class="item-amount">Rs. ${Number(payment.payableWithinDueDate || 0).toLocaleString()}</div>
+                <div class="item-amount">Rs. ${Number(payment.payableWithinDueDate || 0).toLocaleString()} <span>After due: Rs. ${Number(payment.payableAfterDueDate || 0).toLocaleString()}</span></div>
                 <div class="item-meta">
                   ${escapeHtml(dates.billingMonth || "")} • Due: <strong>${escapeHtml(dates.dueDate || "N/A")}</strong> • Units: ${escapeHtml(meter.units || "0")}<br/>
                   ${escapeHtml(consumer.consumerName || "")}
@@ -1686,10 +1728,31 @@
               </div>
               <span class="badge">View Only</span>
             </div>
+            <div class="item-actions">
+              <button class="btn btn-sm btn-ghost" onclick="copyRef('${escapeHtml(b.refNo || consumer.ref || "")}')">Copy Ref</button>
+            </div>
+            <div class="bill-details open">
+              <div class="detail-group">
+                <div class="detail-group-title">Consumer & Dates</div>
+                <div class="detail-grid">
+                  ${consumerHtml}
+                  ${renderDetailRow("Issue Date", dates.issueDate)}
+                  ${renderDetailRow("Reading Date", dates.readingDate)}
+                </div>
+              </div>
+              <div class="detail-group">
+                <div class="detail-group-title">Meter Readings</div>
+                <div class="detail-grid">${meterHtml}</div>
+              </div>
+              <div class="detail-group">
+                <div class="detail-group-title">Charges Breakdown</div>
+                <div class="detail-grid">${chargesHtml}</div>
+              </div>
+              ${qrHtml}
+            </div>
           </div>`;
       });
     }
-
     // Load Infinite History & Render Single-Meter Chart
     let cachedBillHistory = [];
     async function loadBillHistory() {

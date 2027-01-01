@@ -726,6 +726,50 @@
           </div>
         </div>
       </section>
+      <!-- 5. SEPARATE VIEW: SEARCH ANY BILL (VIEW ONLY) -->
+      <section id="tab-search" class="panel">
+        <button class="btn btn-ghost btn-sm" style="align-self:flex-start;" onclick="switchTab('chat', document.getElementById('nav-chat'))">
+          ← Back to Home
+        </button>
+        <div class="card">
+          <div class="card-header"><h3>Search Any Bill (View Only)</h3></div>
+          <div class="form-group">
+            <label>Provider</label>
+            <select id="randomBillType">
+              <option value="fesco">FESCO</option>
+              <option value="sngpl">SNGPL</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Reference / Consumer Number</label>
+            <input type="text" id="randomBillRef" inputmode="numeric" />
+          </div>
+          <button class="btn btn-block" onclick="triggerRandomBillSearch()">Check Bill</button>
+          <div id="searchBillStatus" style="display:none; font-size:0.8rem; color:var(--primary); margin-top:10px;"></div>
+        </div>
+        <div id="searchBillResult"></div>
+      </section>
+
+      <!-- 6. SEPARATE VIEW: METER-WISE BILL COMPARISON -->
+      <section id="tab-history" class="panel">
+        <button class="btn btn-ghost btn-sm" style="align-self:flex-start;" onclick="switchTab('chat', document.getElementById('nav-chat'))">
+          ← Back to Home
+        </button>
+        <div class="card">
+          <div class="card-header"><h3>Meter-Wise Bill Comparison</h3></div>
+          <div class="quick-row" style="margin-bottom:12px;">
+            <select id="historyMeterSelect" style="width:100%; background:var(--surface-soft); border:1px solid var(--border); border-radius:11px; padding:9px; font-size:0.84rem;" onchange="renderHistoryChart()"></select>
+            <select id="historyRangeSelect" style="width:100%; background:var(--surface-soft); border:1px solid var(--border); border-radius:11px; padding:9px; font-size:0.84rem;" onchange="renderHistoryChart()">
+              <option value="6">Last 6 Months</option>
+              <option value="12">Last 12 Months</option>
+              <option value="all">All Time</option>
+            </select>
+          </div>
+          <div id="historySummary" class="summary-grid" style="margin-bottom:12px;"></div>
+          <div id="historyChart" style="overflow-x:auto;"></div>
+        </div>
+        <div id="historyList" class="item-list"></div>
+      </section>
     </main>
 
     <!-- Bottom Navigation -->
@@ -994,7 +1038,6 @@
       document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
       if (btn) btn.classList.add("active");
       document.getElementById(`tab-${name}`).classList.add("active");
-      document.getElementById("chatBar").style.display = name === "chat" ? "flex" : "none";
     }
 
     function setBillFilter(f, btn) {
@@ -1524,6 +1567,7 @@
                 ${t.status === "done" ? "Reopen" : "Mark Done"}
               </button>
               ${t.dueAt ? `<button class="btn btn-sm btn-ghost" onclick="downloadIcsById('${escapeHtml(t.id)}')">Alarm (.ics)</button>` : ""}
+              ${t.dueAt ? `<button class="btn btn-sm" onclick="openGoogleCalendar('${escapeHtml(t.title)}','${escapeHtml(t.dueAt)}','${escapeHtml(t.type)}')">Add to Calendar</button>` : ""}
               <button class="btn btn-sm btn-danger" onclick="deleteTask('${escapeHtml(t.id)}')">Delete</button>
             </div>
           </div>
@@ -1542,6 +1586,176 @@
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("sw.js").catch(() => {});
       });
+    }
+    function openSearchBillView() {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-search").classList.add("active");
+    }
+
+    function openHistoryView() {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-history").classList.add("active");
+      loadBillHistory();
+    }
+
+    // 1-Tap Google Calendar Link for Tasks/Meetings/Calls
+    function openGoogleCalendar(title, dueAt, notes) {
+      if (!dueAt) return showToast("No date set for this task");
+      const start = new Date(dueAt);
+      const end = new Date(start.getTime() + 30 * 60 * 1000);
+      const fmt = d => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${fmt(start)}/${fmt(end)}&details=${encodeURIComponent(notes || "")}`;
+      window.open(url, "_blank");
+    }
+
+    // View-Only Random Bill Search via GitHub Actions
+    async function triggerRandomBillSearch() {
+      const type = document.getElementById("randomBillType").value;
+      const ref = document.getElementById("randomBillRef").value.trim().replace(/\s+/g, "");
+      const statusEl = document.getElementById("searchBillStatus");
+      const resultEl = document.getElementById("searchBillResult");
+
+      if (!ref) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "Reference / Consumer Number darj karein.";
+        return;
+      }
+
+      const repo = (state.cfg.ghRepo || "").trim();
+      const workflow = (state.cfg.ghWorkflow || "").trim();
+      const token = (state.cfg.ghToken || "").trim();
+
+      if (!repo || !workflow || !token) {
+        statusEl.style.display = "block";
+        statusEl.textContent = "Setup tab mein GitHub Token add karein.";
+        return;
+      }
+
+      statusEl.style.display = "block";
+      statusEl.textContent = "Fetching bill details... (~1 minute)";
+      resultEl.innerHTML = "";
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: { mode: "search", bill_type: type, ref_no: ref }
+          })
+        });
+        if (!res.ok) throw new Error("GitHub API " + res.status);
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+      }
+    }
+
+    // Listen for View-Only Search Result
+    if (useFirebase && db) {
+      db.collection("temp_search").doc("latest").onSnapshot(doc => {
+        if (!doc.exists) return;
+        const b = doc.data();
+        const statusEl = document.getElementById("searchBillStatus");
+        const resultEl = document.getElementById("searchBillResult");
+        if (!resultEl) return;
+        if (statusEl) statusEl.style.display = "none";
+        const isFesco = b.provider === "FESCO";
+        const payment = b.payment || {};
+        const dates = b.dates || {};
+        const meter = b.meter || {};
+        const consumer = b.consumer || {};
+        resultEl.innerHTML = `
+          <div class="bill-card ${isFesco ? "fesco" : "sngpl"}">
+            <div class="item-top">
+              <div>
+                <div class="item-title">
+                  <span class="badge ${isFesco ? "badge-fesco" : "badge-sngpl"}">${escapeHtml(b.provider || "")}</span>
+                  ${escapeHtml(b.refNo || "")}
+                </div>
+                <div class="item-amount">Rs. ${Number(payment.payableWithinDueDate || 0).toLocaleString()}</div>
+                <div class="item-meta">
+                  ${escapeHtml(dates.billingMonth || "")} • Due: <strong>${escapeHtml(dates.dueDate || "N/A")}</strong> • Units: ${escapeHtml(meter.units || "0")}<br/>
+                  ${escapeHtml(consumer.consumerName || "")}
+                </div>
+              </div>
+              <span class="badge">View Only</span>
+            </div>
+          </div>`;
+      });
+    }
+
+    // Load Infinite History & Render Single-Meter Chart
+    let cachedBillHistory = [];
+    async function loadBillHistory() {
+      if (!useFirebase || !db) return;
+      const snap = await db.collection("bill_history").get();
+      cachedBillHistory = snap.docs.map(d => d.data());
+      const meters = [...new Set(cachedBillHistory.map(x => x.meterId).filter(Boolean))];
+      const sel = document.getElementById("historyMeterSelect");
+      sel.innerHTML = meters.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      renderHistoryChart();
+    }
+
+    function renderHistoryChart() {
+      const meter = document.getElementById("historyMeterSelect").value;
+      const range = document.getElementById("historyRangeSelect").value;
+      let rows = cachedBillHistory
+        .filter(x => x.meterId === meter)
+        .sort((a, b) => (a.monthKey || "").localeCompare(b.monthKey || ""));
+
+      if (range !== "all") rows = rows.slice(-Number(range));
+
+      const summaryEl = document.getElementById("historySummary");
+      const chartEl = document.getElementById("historyChart");
+      const listEl = document.getElementById("historyList");
+
+      if (!rows.length) {
+        summaryEl.innerHTML = "";
+        chartEl.innerHTML = `<div class="empty">No history records yet for this meter.</div>`;
+        listEl.innerHTML = "";
+        return;
+      }
+
+      const amounts = rows.map(r => Number(r.payment?.payableWithinDueDate || 0));
+      const avg = Math.round(amounts.reduce((a, b) => a + b, 0) / amounts.length);
+      const max = Math.max(...amounts);
+      const min = Math.min(...amounts);
+
+      summaryEl.innerHTML = `
+        <div class="stat-card"><div class="lbl">Average</div><div class="val" style="font-size:0.95rem;">Rs. ${avg.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="lbl">Highest</div><div class="val" style="font-size:0.95rem;">Rs. ${max.toLocaleString()}</div></div>
+        <div class="stat-card"><div class="lbl">Lowest</div><div class="val" style="font-size:0.95rem;">Rs. ${min.toLocaleString()}</div></div>`;
+
+      const barW = 46;
+      const chartH = 140;
+      const svgW = Math.max(rows.length * barW + 20, 260);
+      const bars = rows.map((r, i) => {
+        const val = Number(r.payment?.payableWithinDueDate || 0);
+        const h = max > 0 ? Math.max(8, Math.round((val / max) * (chartH - 35))) : 8;
+        const x = i * barW + 14;
+        const y = chartH - 22 - h;
+        return `
+          <rect x="${x}" y="${y}" width="28" height="${h}" rx="4" fill="#2563eb"></rect>
+          <text x="${x + 14}" y="${y - 4}" text-anchor="middle" font-size="9" fill="#0f172a">${Math.round(val / 1000)}k</text>
+          <text x="${x + 14}" y="${chartH - 6}" text-anchor="middle" font-size="9" fill="#64748b">${(r.monthKey || "").slice(2)}</text>`;
+      }).join("");
+
+      chartEl.innerHTML = `<svg width="${svgW}" height="${chartH}">${bars}</svg>`;
+
+      listEl.innerHTML = rows.slice().reverse().map(r => `
+        <div class="item" style="flex-direction:row; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:700; font-size:0.88rem;">${escapeHtml(r.monthKey || "-")}</div>
+            <div class="item-meta">Units: ${escapeHtml(r.meter?.units || "-")} • Due: ${escapeHtml(r.dates?.dueDate || "-")}</div>
+          </div>
+          <div style="font-weight:800; font-size:0.95rem;">Rs. ${Number(r.payment?.payableWithinDueDate || 0).toLocaleString()}</div>
+        </div>`).join("");
     }
   </script>
 </body>
